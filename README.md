@@ -115,6 +115,31 @@ Usuário: rfx_estudos
 Porta: 5432
 ```
 
+## Copiar os dados do Neon para o banco local
+
+O script abaixo solicita separadamente a URL, o usuário e a senha do Neon. A
+senha não é exibida no terminal. Antes da importação, o script cria um backup
+dos dados locais em `/tmp/rfx-estudos-backups` e pede uma confirmação explícita.
+
+```bash
+./scripts/importar-neon-para-local.sh
+```
+
+A URL pode ser copiada no formato JDBC usado pelo Spring, no formato PostgreSQL
+ou somente como host, banco e parâmetros. Por exemplo:
+
+```text
+ep-exemplo.neon.tech/neondb?sslmode=require
+jdbc:postgresql://ep-exemplo.neon.tech/neondb?sslmode=require
+postgresql://ep-exemplo.neon.tech/neondb?sslmode=require
+```
+
+O script importa somente os dados do schema `public`. A estrutura continua
+sendo administrada pelas migrations locais, e a tabela `flyway_schema_history`
+é preservada. Tabelas e sequências extras do Neon que não existem no schema
+local, como `playing_with_neon` e `playing_with_neon_id_seq`, são informadas e
+ignoradas.
+
 ## Migrações
 
 As migrations ficam em:
