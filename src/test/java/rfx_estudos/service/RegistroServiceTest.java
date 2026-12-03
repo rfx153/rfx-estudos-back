@@ -31,7 +31,7 @@ class RegistroServiceTest {
     @InjectMocks private RegistroService service;
 
     @Test
-    void deveConcluirSomenteAPrimeiraOcorrenciaPendentePorCiclo() {
+    void deveConcluirPrimeiraOcorrenciaCorrespondentePorCicloMesmoForaDaOrdem() {
         Materia matematica = new Materia();
         matematica.setId(10L);
         Registro registro = new Registro();
