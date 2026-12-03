@@ -708,7 +708,14 @@ public class PlanejamentoService {
                         planejamentoMateria.getId(),
                         dados.getAssuntoId());
         PlanejamentoGrupoAssuntoItem item;
-        if (!itens.isEmpty()) {
+        if (dados.getPlanejamentoGrupoAssuntoItemId() != null) {
+            item = itens.stream()
+                    .filter(existente -> existente.getId()
+                            .equals(dados.getPlanejamentoGrupoAssuntoItemId()))
+                    .findFirst()
+                    .orElse(null);
+            if (item == null) return Optional.empty();
+        } else if (!itens.isEmpty()) {
             item = itens.get(0);
         } else {
             PlanejamentoGrupoAssunto grupo = planejamentoGrupoAssuntoRepository

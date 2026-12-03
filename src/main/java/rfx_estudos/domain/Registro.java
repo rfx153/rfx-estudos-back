@@ -22,8 +22,8 @@ public class Registro {
     private Assunto assunto;
 
     @ManyToOne
-    @JoinColumn(name = "material_guia_fk")
-    private MaterialGuia materialGuia;
+    @JoinColumn(name = "material_fk")
+    private Material material;
 
     @ManyToOne
     @JoinColumn(name = "planejamento_fk")
@@ -39,6 +39,14 @@ public class Registro {
     @ManyToOne
     @JoinColumn(name = "planejamento_etapa_fk")
     private PlanejamentoItemEtapa planejamentoEtapa;
+
+    @ManyToOne
+    @JoinColumn(name = "planejamento_materia_fk")
+    private PlanejamentoMateria planejamentoMateria;
+
+    @ManyToOne
+    @JoinColumn(name = "planejamento_grupo_assunto_item_fk")
+    private PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem;
 
     @Column(name = "questoes_feitas")
     private Integer questoesFeitas = 0;
@@ -72,8 +80,8 @@ public class Registro {
     public Assunto getAssunto() { return assunto; }
     public void setAssunto(Assunto assunto) { this.assunto = assunto; }
 
-    public MaterialGuia getMaterialGuia() { return materialGuia; }
-    public void setMaterialGuia(MaterialGuia materialGuia) { this.materialGuia = materialGuia; }
+    public Material getMaterial() { return material; }
+    public void setMaterial(Material material) { this.material = material; }
 
     public Planejamento getPlanejamento() { return planejamento; }
     public void setPlanejamento(Planejamento planejamento) { this.planejamento = planejamento; }
@@ -87,6 +95,19 @@ public class Registro {
     public PlanejamentoItemEtapa getPlanejamentoEtapa() { return planejamentoEtapa; }
     public void setPlanejamentoEtapa(PlanejamentoItemEtapa planejamentoEtapa) {
         this.planejamentoEtapa = planejamentoEtapa;
+    }
+
+    public PlanejamentoMateria getPlanejamentoMateria() { return planejamentoMateria; }
+    public void setPlanejamentoMateria(PlanejamentoMateria planejamentoMateria) {
+        this.planejamentoMateria = planejamentoMateria;
+    }
+
+    public PlanejamentoGrupoAssuntoItem getPlanejamentoGrupoAssuntoItem() {
+        return planejamentoGrupoAssuntoItem;
+    }
+    public void setPlanejamentoGrupoAssuntoItem(
+            PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem) {
+        this.planejamentoGrupoAssuntoItem = planejamentoGrupoAssuntoItem;
     }
 
     public Integer getQuestoesFeitas() { return questoesFeitas; }

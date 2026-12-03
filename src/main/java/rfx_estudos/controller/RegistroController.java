@@ -60,7 +60,7 @@ public class RegistroController {
             @RequestParam(defaultValue = "100") int limite,
             @RequestParam(required = false) Long materiaId,
             @RequestParam(required = false) Long assuntoId,
-            @RequestParam(required = false) Long materialGuiaId,
+            @RequestParam(required = false) Long materialId,
             @RequestParam(required = false) Long tipoRegistroId
     ) {
         int tamanhoSolicitado = size != null ? size : limite;
@@ -75,7 +75,7 @@ public class RegistroController {
         return registroRepository.buscarHistoricoFiltrado(
                 materiaId,
                 assuntoId,
-                materialGuiaId,
+                materialId,
                 tipoRegistroId,
                 pagina);
     }
