@@ -38,19 +38,6 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
                AND ci.ativo = TRUE
                AND (ci.materia_fk IS NOT NULL OR p.ativo = TRUE)
                AND ci.registro_conclusao_fk IS NULL
-               AND NOT EXISTS (
-                    SELECT 1
-                      FROM ciclo_itens anterior
-                      LEFT JOIN planejamento_grupos_materias pg_anterior
-                        ON pg_anterior.id = anterior.planejamento_grupo_materia_fk
-                      LEFT JOIN planejamentos p_anterior
-                        ON p_anterior.id = pg_anterior.planejamento_fk
-                     WHERE anterior.ciclo_fk = ci.ciclo_fk
-                       AND anterior.ativo = TRUE
-                       AND (anterior.materia_fk IS NOT NULL OR p_anterior.ativo = TRUE)
-                       AND anterior.registro_conclusao_fk IS NULL
-                       AND anterior.ordem < ci.ordem
-               )
                AND (
                     ci.materia_fk = :materiaId
                     OR (

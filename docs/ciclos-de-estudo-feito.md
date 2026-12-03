@@ -95,9 +95,9 @@ Por enquanto, não serão implementados:
 - histórico das passagens pelo ciclo.
 
 Ao salvar um registro, o backend conclui somente o primeiro item ativo e pendente
-de cada ciclo cuja matéria corresponda ao registro. A posição é respeitada: um
-registro não pula um item anterior ainda pendente. Se a mesma matéria aparecer
-mais de uma vez, cada registro conclui apenas a ocorrência atual do ciclo.
+de cada ciclo cuja matéria corresponda ao registro, mesmo que existam itens
+anteriores ainda pendentes. Se a mesma matéria aparecer mais de uma vez, cada
+registro conclui apenas a primeira ocorrência correspondente ainda pendente.
 
 ## API implementada
 
