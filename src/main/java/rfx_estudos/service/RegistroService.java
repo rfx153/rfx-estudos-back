@@ -21,6 +21,7 @@ import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.MaterialRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
+import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.RegistroRepository;
@@ -30,6 +31,7 @@ public class RegistroService {
 
     private final RegistroRepository registroRepository;
     private final PlanejamentoItemEtapaRepository planejamentoItemEtapaRepository;
+    private final PlanejamentoRepository planejamentoRepository;
     private final CicloItemRepository cicloItemRepository;
     private final PlanejamentoMateriaRepository planejamentoMateriaRepository;
     private final PlanejamentoGrupoAssuntoItemRepository itemRepository;
@@ -39,6 +41,7 @@ public class RegistroService {
     public RegistroService(
             RegistroRepository registroRepository,
             PlanejamentoItemEtapaRepository planejamentoItemEtapaRepository,
+            PlanejamentoRepository planejamentoRepository,
             CicloItemRepository cicloItemRepository,
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
@@ -46,6 +49,7 @@ public class RegistroService {
             PlanejamentoMaterialEstudoRepository vinculoMaterialRepository) {
         this.registroRepository = registroRepository;
         this.planejamentoItemEtapaRepository = planejamentoItemEtapaRepository;
+        this.planejamentoRepository = planejamentoRepository;
         this.cicloItemRepository = cicloItemRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.itemRepository = itemRepository;
@@ -271,6 +275,10 @@ public class RegistroService {
                 : null;
 
         if (planejamentoId == null || assuntoId == null || tipoRegistroId == null) {
+            return new EtapaInformada(false, null);
+        }
+
+        if (!planejamentoRepository.existsByIdAndAtivoTrue(planejamentoId)) {
             return new EtapaInformada(false, null);
         }
 
