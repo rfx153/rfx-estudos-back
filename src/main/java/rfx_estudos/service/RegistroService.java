@@ -41,6 +41,7 @@ public class RegistroService {
     public RegistroService(
             RegistroRepository registroRepository,
             PlanejamentoItemEtapaRepository planejamentoItemEtapaRepository,
+            PlanejamentoRepository planejamentoRepository,
             CicloItemRepository cicloItemRepository,
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
