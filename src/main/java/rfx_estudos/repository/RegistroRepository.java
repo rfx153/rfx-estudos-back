@@ -29,10 +29,13 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
     @EntityGraph(attributePaths = {
             "materia",
             "assunto",
-            "materialGuia",
+            "material",
+            "material.tipoMaterial",
             "planejamento",
             "tipoRegistro",
-            "planejamentoEtapa"
+            "planejamentoEtapa",
+            "planejamentoMateria",
+            "planejamentoGrupoAssuntoItem"
     })
     @Query("select r from Registro r")
     Page<Registro> buscarHistorico(Pageable pageable);
@@ -40,10 +43,13 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
     @EntityGraph(attributePaths = {
             "materia",
             "assunto",
-            "materialGuia",
+            "material",
+            "material.tipoMaterial",
             "planejamento",
             "tipoRegistro",
-            "planejamentoEtapa"
+            "planejamentoEtapa",
+            "planejamentoMateria",
+            "planejamentoGrupoAssuntoItem"
     })
     @Query("select r from Registro r where r.materia.id = :materiaId")
     Page<Registro> buscarHistoricoPorMateria(@Param("materiaId") Long materiaId, Pageable pageable);
@@ -51,23 +57,26 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
     @EntityGraph(attributePaths = {
             "materia",
             "assunto",
-            "materialGuia",
+            "material",
+            "material.tipoMaterial",
             "planejamento",
             "tipoRegistro",
-            "planejamentoEtapa"
+            "planejamentoEtapa",
+            "planejamentoMateria",
+            "planejamentoGrupoAssuntoItem"
     })
     @Query("""
             select r
             from Registro r
             where (:materiaId is null or r.materia.id = :materiaId)
               and (:assuntoId is null or r.assunto.id = :assuntoId)
-              and (:materialGuiaId is null or r.materialGuia.id = :materialGuiaId)
+              and (:materialId is null or r.material.id = :materialId)
               and (:tipoRegistroId is null or r.tipoRegistro.id = :tipoRegistroId)
             """)
     Page<Registro> buscarHistoricoFiltrado(
             @Param("materiaId") Long materiaId,
             @Param("assuntoId") Long assuntoId,
-            @Param("materialGuiaId") Long materialGuiaId,
+            @Param("materialId") Long materialId,
             @Param("tipoRegistroId") Long tipoRegistroId,
             Pageable pageable);
 

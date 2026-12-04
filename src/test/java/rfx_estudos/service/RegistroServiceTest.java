@@ -22,8 +22,12 @@ import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.Registro;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
+import rfx_estudos.repository.MaterialRepository;
+import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
+import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
+import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.RegistroRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,6 +37,10 @@ class RegistroServiceTest {
     @Mock private PlanejamentoItemEtapaRepository planejamentoItemEtapaRepository;
     @Mock private PlanejamentoRepository planejamentoRepository;
     @Mock private CicloItemRepository cicloItemRepository;
+    @Mock private PlanejamentoMateriaRepository planejamentoMateriaRepository;
+    @Mock private PlanejamentoGrupoAssuntoItemRepository itemRepository;
+    @Mock private MaterialRepository materialRepository;
+    @Mock private PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
 
     @InjectMocks private RegistroService service;
 

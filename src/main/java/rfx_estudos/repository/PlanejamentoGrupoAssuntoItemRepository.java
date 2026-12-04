@@ -59,4 +59,15 @@ public interface PlanejamentoGrupoAssuntoItemRepository
             @Param("planejamentoMateriaId") Long planejamentoMateriaId,
             @Param("assuntoId") Long assuntoId);
 
+    @Query("""
+            select item
+            from PlanejamentoGrupoAssuntoItem item
+            join fetch item.assunto assunto
+            join fetch item.planejamentoGrupoAssunto grupo
+            where grupo.planejamentoMateria.id = :planejamentoMateriaId
+            order by grupo.ordem, grupo.id, item.ordem, item.id
+            """)
+    List<PlanejamentoGrupoAssuntoItem> findByPlanejamentoMateriaId(
+            @Param("planejamentoMateriaId") Long planejamentoMateriaId);
+
 }
