@@ -1,5 +1,6 @@
 package rfx_estudos.service;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -89,7 +90,10 @@ public class CicloService {
         if (ciclo.isEmpty()) return Optional.empty();
 
         List<CicloItem> itens = cicloItemRepository.findByCicloIdOrderByOrdemAsc(cicloId);
-        itens.forEach(item -> item.setRegistroConclusao(null));
+        itens.forEach(item -> {
+            item.setRegistroConclusao(null);
+            item.setConcluidoEm(null);
+        });
         cicloItemRepository.saveAllAndFlush(itens);
         ciclo.get().marcarAtualizado();
         cicloRepository.save(ciclo.get());
@@ -125,6 +129,22 @@ public class CicloService {
         item.get().getCiclo().marcarAtualizado();
         cicloRepository.save(item.get().getCiclo());
         return Optional.of(cicloItemRepository.save(item.get()));
+    }
+
+    @Transactional
+    public Optional<CicloItem> concluirItemManualmente(Long cicloId, Long id) {
+        Optional<CicloItem> item = cicloItemRepository.findByIdAndCicloId(id, cicloId);
+        if (item.isEmpty()) return Optional.empty();
+
+        CicloItem concluido = item.get();
+        if (concluido.getConcluidoEm() == null) {
+            concluido.setRegistroConclusao(null);
+            concluido.setConcluidoEm(LocalDateTime.now());
+            concluido.getCiclo().marcarAtualizado();
+            cicloRepository.save(concluido.getCiclo());
+            cicloItemRepository.saveAndFlush(concluido);
+        }
+        return Optional.of(concluido);
     }
 
     private boolean preencherReferencia(

@@ -1,5 +1,7 @@
 package rfx_estudos.domain;
 
+import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
@@ -42,6 +44,9 @@ public class CicloItem {
     @JoinColumn(name = "registro_conclusao_fk")
     private Registro registroConclusao;
 
+    @Column(name = "concluido_em")
+    private LocalDateTime concluidoEm;
+
     @Column(nullable = false)
     private Integer ordem;
 
@@ -66,6 +71,9 @@ public class CicloItem {
 
     public Registro getRegistroConclusao() { return registroConclusao; }
     public void setRegistroConclusao(Registro registroConclusao) { this.registroConclusao = registroConclusao; }
+
+    public LocalDateTime getConcluidoEm() { return concluidoEm; }
+    public void setConcluidoEm(LocalDateTime concluidoEm) { this.concluidoEm = concluidoEm; }
 
     public Integer getOrdem() { return ordem; }
     public void setOrdem(Integer ordem) { this.ordem = ordem; }

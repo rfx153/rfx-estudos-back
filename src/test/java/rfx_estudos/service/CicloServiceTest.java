@@ -60,4 +60,21 @@ class CicloServiceTest {
         verify(cicloItemRepository, never()).existsByCicloIdAndMateriaId(1L, 2L);
         verify(cicloItemRepository).save(item);
     }
+
+    @Test
+    void deveConcluirItemManualmente() {
+        Ciclo ciclo = new Ciclo();
+        ciclo.setId(1L);
+        CicloItem item = new CicloItem();
+        item.setId(2L);
+        item.setCiclo(ciclo);
+        when(cicloItemRepository.findByIdAndCicloId(2L, 1L)).thenReturn(Optional.of(item));
+
+        CicloItem concluido = service.concluirItemManualmente(1L, 2L).orElseThrow();
+
+        assertThat(concluido.getConcluidoEm()).isNotNull();
+        assertThat(concluido.getRegistroConclusao()).isNull();
+        verify(cicloItemRepository).saveAndFlush(item);
+        verify(cicloRepository).save(ciclo);
+    }
 }

@@ -136,6 +136,15 @@ public class CicloController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @PutMapping("/{cicloId}/itens/{id}/concluir")
+    public ResponseEntity<CicloItem> concluirItemManualmente(
+            @PathVariable Long cicloId,
+            @PathVariable Long id) {
+        return cicloService.concluirItemManualmente(cicloId, id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{cicloId}/itens/{id}")
     public ResponseEntity<Void> excluirItem(
             @PathVariable Long cicloId,

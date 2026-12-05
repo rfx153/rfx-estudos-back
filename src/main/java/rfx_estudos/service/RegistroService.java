@@ -1,6 +1,7 @@
 package rfx_estudos.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -130,6 +131,7 @@ public class RegistroService {
             return false;
         }
 
+        limparConclusoesDoRegistro(id);
         registroRepository.delete(registro.get());
         registroRepository.flush();
         return true;
@@ -154,14 +156,58 @@ public class RegistroService {
                 .values()
                 .stream()
                 .toList();
-        primeirosPorCiclo.forEach(item -> item.setRegistroConclusao(registro));
-        cicloItemRepository.saveAllAndFlush(primeirosPorCiclo);
+        List<CicloItem> itensParaMarcar = primeirosPorCiclo.stream()
+                .filter(item -> cicloItemRepository
+                        .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(
+                                item.getCiclo().getId())
+                        .map(ultimo -> !mesmaAtividade(ultimo, item, registro))
+                        .orElse(true))
+                .toList();
+        LocalDateTime concluidoEm = LocalDateTime.now();
+        itensParaMarcar.forEach(item -> {
+            item.setRegistroConclusao(registro);
+            item.setConcluidoEm(concluidoEm);
+        });
+        cicloItemRepository.saveAllAndFlush(itensParaMarcar);
     }
 
     private void limparConclusoesDoRegistro(Long registroId) {
         List<CicloItem> itens = cicloItemRepository.findByRegistroConclusaoId(registroId);
-        itens.forEach(item -> item.setRegistroConclusao(null));
+        itens.forEach(item -> {
+            item.setRegistroConclusao(null);
+            item.setConcluidoEm(null);
+        });
         cicloItemRepository.saveAllAndFlush(itens);
+    }
+
+    private boolean mesmaAtividade(CicloItem ultimo, CicloItem candidato, Registro registroAtual) {
+        Registro registroAnterior = ultimo.getRegistroConclusao();
+        if (registroAnterior != null) {
+            boolean mesmaMateria = registroAnterior.getMateria() != null
+                    && registroAtual.getMateria() != null
+                    && registroAnterior.getMateria().getId().equals(registroAtual.getMateria().getId());
+            Long grupoAnteriorId = grupoId(registroAnterior);
+            Long grupoAtualId = grupoId(registroAtual);
+            return mesmaMateria || (grupoAnteriorId != null && grupoAnteriorId.equals(grupoAtualId));
+        }
+
+        if (ultimo.getMateria() != null && candidato.getMateria() != null) {
+            return ultimo.getMateria().getId().equals(candidato.getMateria().getId());
+        }
+        if (ultimo.getPlanejamentoGrupoMateria() != null
+                && candidato.getPlanejamentoGrupoMateria() != null) {
+            return ultimo.getPlanejamentoGrupoMateria().getId()
+                    .equals(candidato.getPlanejamentoGrupoMateria().getId());
+        }
+        return false;
+    }
+
+    private Long grupoId(Registro registro) {
+        if (registro.getPlanejamentoMateria() == null
+                || registro.getPlanejamentoMateria().getPlanejamentoGrupoMateria() == null) {
+            return null;
+        }
+        return registro.getPlanejamentoMateria().getPlanejamentoGrupoMateria().getId();
     }
 
     private boolean prepararContextoDoPlanejamento(
