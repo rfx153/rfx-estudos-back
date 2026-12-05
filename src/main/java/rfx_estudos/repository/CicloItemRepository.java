@@ -13,10 +13,19 @@ import rfx_estudos.domain.CicloItem;
 
 public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
 
-    @EntityGraph(attributePaths = {"materia", "planejamentoGrupoMateria", "registroConclusao"})
+    @EntityGraph(attributePaths = {
+        "materia",
+        "planejamentoGrupoMateria",
+        "registroConclusao",
+        "registroConclusao.materia",
+        "registroConclusao.planejamentoMateria.planejamentoGrupoMateria"
+    })
     List<CicloItem> findByCicloIdOrderByOrdemAsc(Long cicloId);
 
     Optional<CicloItem> findByIdAndCicloId(Long id, Long cicloId);
+
+    @EntityGraph(attributePaths = {"materia", "planejamentoGrupoMateria", "registroConclusao"})
+    Optional<CicloItem> findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(Long cicloId);
 
     boolean existsByCicloIdAndMateriaId(Long cicloId, Long materiaId);
 
@@ -37,7 +46,7 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
              WHERE c.ativo = TRUE
                AND ci.ativo = TRUE
                AND (ci.materia_fk IS NOT NULL OR p.ativo = TRUE)
-               AND ci.registro_conclusao_fk IS NULL
+               AND ci.concluido_em IS NULL
                AND (
                     ci.materia_fk = :materiaId
                     OR (

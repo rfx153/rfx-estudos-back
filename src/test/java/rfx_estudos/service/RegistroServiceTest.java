@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.Assunto;
 import rfx_estudos.domain.Planejamento;
+import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.domain.Registro;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
@@ -73,6 +75,65 @@ class RegistroServiceTest {
         assertThat(primeiraMatematica.getRegistroConclusao()).isSameAs(registro);
         assertThat(segundaMatematica.getRegistroConclusao()).isNull();
         assertThat(matematicaOutroCiclo.getRegistroConclusao()).isSameAs(registro);
+    }
+
+    @Test
+    void naoDeveAvancarQuandoAAtividadeAnteriorEraDaMesmaMateriaMesmoEmOutraReferencia() {
+        Materia matematica = new Materia();
+        matematica.setId(10L);
+        Registro registro = new Registro();
+        registro.setMateria(matematica);
+
+        Ciclo ciclo = ciclo(1L);
+        Registro registroAnterior = new Registro();
+        registroAnterior.setMateria(matematica);
+        PlanejamentoGrupoMateria bloco = new PlanejamentoGrupoMateria();
+        bloco.setId(20L);
+        CicloItem ultimoBloco = item(ciclo, 1);
+        ultimoBloco.setPlanejamentoGrupoMateria(bloco);
+        ultimoBloco.setRegistroConclusao(registroAnterior);
+        CicloItem proximaMatematica = item(ciclo, 3);
+        proximaMatematica.setMateria(matematica);
+
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null))
+                .thenReturn(List.of(proximaMatematica));
+        when(cicloItemRepository
+                .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
+                .thenReturn(Optional.of(ultimoBloco));
+
+        service.criar(registro).orElseThrow();
+
+        assertThat(proximaMatematica.getRegistroConclusao()).isNull();
+        verify(cicloItemRepository).saveAllAndFlush(List.of());
+    }
+
+    @Test
+    void deveAvancarParaOutraOcorrenciaDepoisDeConcluirReferenciaDiferente() {
+        Materia matematica = new Materia();
+        matematica.setId(10L);
+        Materia portugues = new Materia();
+        portugues.setId(11L);
+        Registro registro = new Registro();
+        registro.setMateria(matematica);
+
+        Ciclo ciclo = ciclo(1L);
+        CicloItem ultimoPortugues = item(ciclo, 2);
+        ultimoPortugues.setMateria(portugues);
+        CicloItem proximaMatematica = item(ciclo, 3);
+        proximaMatematica.setMateria(matematica);
+
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null))
+                .thenReturn(List.of(proximaMatematica));
+        when(cicloItemRepository
+                .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
+                .thenReturn(Optional.of(ultimoPortugues));
+
+        service.criar(registro).orElseThrow();
+
+        assertThat(proximaMatematica.getRegistroConclusao()).isSameAs(registro);
+        assertThat(proximaMatematica.getConcluidoEm()).isNotNull();
     }
 
     @Test
