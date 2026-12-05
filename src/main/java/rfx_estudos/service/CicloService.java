@@ -147,6 +147,22 @@ public class CicloService {
         return Optional.of(concluido);
     }
 
+    @Transactional
+    public Optional<CicloItem> desmarcarItem(Long cicloId, Long id) {
+        Optional<CicloItem> item = cicloItemRepository.findByIdAndCicloId(id, cicloId);
+        if (item.isEmpty()) return Optional.empty();
+
+        CicloItem desmarcado = item.get();
+        if (desmarcado.getConcluidoEm() != null || desmarcado.getRegistroConclusao() != null) {
+            desmarcado.setRegistroConclusao(null);
+            desmarcado.setConcluidoEm(null);
+            desmarcado.getCiclo().marcarAtualizado();
+            cicloRepository.save(desmarcado.getCiclo());
+            cicloItemRepository.saveAndFlush(desmarcado);
+        }
+        return Optional.of(desmarcado);
+    }
+
     private boolean preencherReferencia(
             CicloItem item,
             CicloItemDTO dados,

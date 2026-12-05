@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,6 +75,24 @@ class CicloServiceTest {
 
         assertThat(concluido.getConcluidoEm()).isNotNull();
         assertThat(concluido.getRegistroConclusao()).isNull();
+        verify(cicloItemRepository).saveAndFlush(item);
+        verify(cicloRepository).save(ciclo);
+    }
+
+    @Test
+    void deveDesmarcarItemSemExcluirRegistroDeEstudo() {
+        Ciclo ciclo = new Ciclo();
+        ciclo.setId(1L);
+        CicloItem item = new CicloItem();
+        item.setId(2L);
+        item.setCiclo(ciclo);
+        item.setConcluidoEm(LocalDateTime.now());
+        when(cicloItemRepository.findByIdAndCicloId(2L, 1L)).thenReturn(Optional.of(item));
+
+        CicloItem desmarcado = service.desmarcarItem(1L, 2L).orElseThrow();
+
+        assertThat(desmarcado.getConcluidoEm()).isNull();
+        assertThat(desmarcado.getRegistroConclusao()).isNull();
         verify(cicloItemRepository).saveAndFlush(item);
         verify(cicloRepository).save(ciclo);
     }

@@ -145,6 +145,15 @@ public class CicloController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @PutMapping("/{cicloId}/itens/{id}/desmarcar")
+    public ResponseEntity<CicloItem> desmarcarItem(
+            @PathVariable Long cicloId,
+            @PathVariable Long id) {
+        return cicloService.desmarcarItem(cicloId, id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{cicloId}/itens/{id}")
     public ResponseEntity<Void> excluirItem(
             @PathVariable Long cicloId,
