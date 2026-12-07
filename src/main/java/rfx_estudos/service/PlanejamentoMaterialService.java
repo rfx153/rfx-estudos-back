@@ -2,6 +2,7 @@ package rfx_estudos.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,11 +11,17 @@ import rfx_estudos.domain.Material;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMaterialEstudo;
 import rfx_estudos.domain.PlanejamentoMateria;
+import rfx_estudos.domain.PlanejamentoMaterialEtapa;
+import rfx_estudos.domain.PlanejamentoMaterialModo;
+import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
 import rfx_estudos.dto.PlanejamentoAssuntoOpcaoDTO;
 import rfx_estudos.dto.PlanejamentoMaterialDTO;
+import rfx_estudos.dto.PlanejamentoMaterialEtapaDTO;
+import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
 import rfx_estudos.repository.MaterialRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
+import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 
@@ -26,18 +33,21 @@ public class PlanejamentoMaterialService {
     private final PlanejamentoGrupoAssuntoItemRepository itemRepository;
     private final MaterialRepository materialRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoRepository;
+    private final PlanejamentoMaterialEtapaRepository etapaRepository;
 
     public PlanejamentoMaterialService(
             PlanejamentoRepository planejamentoRepository,
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
             MaterialRepository materialRepository,
-            PlanejamentoMaterialEstudoRepository vinculoRepository) {
+            PlanejamentoMaterialEstudoRepository vinculoRepository,
+            PlanejamentoMaterialEtapaRepository etapaRepository) {
         this.planejamentoRepository = planejamentoRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.itemRepository = itemRepository;
         this.materialRepository = materialRepository;
         this.vinculoRepository = vinculoRepository;
+        this.etapaRepository = etapaRepository;
     }
 
     @Transactional(readOnly = true)
@@ -123,7 +133,101 @@ public class PlanejamentoMaterialService {
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setPlanejamentoMateria(materia.get());
         vinculo.setMaterial(material.get());
+        aplicarModoInicial(vinculo);
         return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
+    }
+
+    @Transactional
+    public Optional<PlanejamentoMaterialDTO> atualizarModo(
+            Long planejamentoId,
+            Long vinculoId,
+            PlanejamentoMaterialModo modo) {
+        if (modo == null) return Optional.empty();
+        return buscarVinculo(planejamentoId, vinculoId)
+                .filter(vinculo -> modoDoPlanejamento(vinculo)
+                        == PlanejamentoModoAcompanhamento.HIBRIDO)
+                .map(vinculo -> {
+                    vinculo.setModo(modo);
+                    return PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo));
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<List<PlanejamentoMaterialEtapaDTO>> listarEtapas(
+            Long planejamentoId,
+            Long vinculoId) {
+        return buscarVinculo(planejamentoId, vinculoId)
+                .map(vinculo -> vinculo.getEtapas().stream()
+                        .map(PlanejamentoMaterialEtapaDTO::from)
+                        .toList());
+    }
+
+    @Transactional
+    public Optional<PlanejamentoMaterialEtapaDTO> criarEtapa(
+            Long planejamentoId,
+            Long vinculoId,
+            PlanejamentoMaterialEtapaRequestDTO dados) {
+        Optional<PlanejamentoMaterialEstudo> vinculo = buscarVinculo(
+                planejamentoId,
+                vinculoId);
+        String nome = nomeValido(dados == null ? null : dados.nome());
+        if (vinculo.isEmpty()
+                || !acompanhaEtapas(vinculo.get())
+                || nome == null
+                || (dados.ordem() != null && dados.ordem() <= 0)) {
+            return Optional.empty();
+        }
+
+        PlanejamentoMaterialEtapa etapa = new PlanejamentoMaterialEtapa();
+        etapa.setPlanejamentoMaterialEstudo(vinculo.get());
+        etapa.setNome(nome);
+        etapa.setOrdem(dados.ordem() != null
+                ? dados.ordem()
+                : vinculo.get().getEtapas().stream()
+                        .map(PlanejamentoMaterialEtapa::getOrdem)
+                        .max(Integer::compareTo)
+                        .orElse(0) + 1);
+        aplicarConclusao(etapa, Boolean.TRUE.equals(dados.concluida()));
+        return Optional.of(PlanejamentoMaterialEtapaDTO.from(etapaRepository.save(etapa)));
+    }
+
+    @Transactional
+    public Optional<PlanejamentoMaterialEtapaDTO> atualizarEtapa(
+            Long planejamentoId,
+            Long vinculoId,
+            Long etapaId,
+            PlanejamentoMaterialEtapaRequestDTO dados) {
+        Optional<PlanejamentoMaterialEstudo> vinculo = buscarVinculo(
+                planejamentoId,
+                vinculoId);
+        String nome = nomeValido(dados == null ? null : dados.nome());
+        if (vinculo.isEmpty()
+                || !acompanhaEtapas(vinculo.get())
+                || nome == null
+                || dados.ordem() == null
+                || dados.ordem() <= 0) {
+            return Optional.empty();
+        }
+
+        return etapaRepository.findByIdAndPlanejamentoMaterialEstudoId(etapaId, vinculoId)
+                .map(etapa -> {
+                    etapa.setNome(nome);
+                    etapa.setOrdem(dados.ordem());
+                    aplicarConclusao(etapa, Boolean.TRUE.equals(dados.concluida()));
+                    return PlanejamentoMaterialEtapaDTO.from(etapaRepository.save(etapa));
+                });
+    }
+
+    @Transactional
+    public boolean removerEtapa(Long planejamentoId, Long vinculoId, Long etapaId) {
+        Optional<PlanejamentoMaterialEstudo> vinculo = buscarVinculo(planejamentoId, vinculoId);
+        if (vinculo.isEmpty() || !acompanhaEtapas(vinculo.get())) return false;
+        return etapaRepository.findByIdAndPlanejamentoMaterialEstudoId(etapaId, vinculoId)
+                .map(etapa -> {
+                    etapaRepository.delete(etapa);
+                    return true;
+                })
+                .orElse(false);
     }
 
     @Transactional
@@ -148,6 +252,7 @@ public class PlanejamentoMaterialService {
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setPlanejamentoGrupoAssuntoItem(item.get());
         vinculo.setMaterial(material.get());
+        aplicarModoInicial(vinculo);
         return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
     }
 
@@ -197,5 +302,47 @@ public class PlanejamentoMaterialService {
                         .getPlanejamentoMateria()
                         .getId()
                         .equals(planejamentoMateriaId));
+    }
+
+    private Optional<PlanejamentoMaterialEstudo> buscarVinculo(
+            Long planejamentoId,
+            Long vinculoId) {
+        return vinculoRepository.findByIdAndPlanejamentoId(vinculoId, planejamentoId);
+    }
+
+    private String nomeValido(String nome) {
+        if (nome == null || nome.isBlank()) return null;
+        String texto = nome.trim();
+        return texto.length() <= 150 ? texto : null;
+    }
+
+    private void aplicarConclusao(PlanejamentoMaterialEtapa etapa, boolean concluida) {
+        etapa.setConcluida(concluida);
+        etapa.setDataConclusao(concluida ? LocalDate.now() : null);
+    }
+
+    private void aplicarModoInicial(PlanejamentoMaterialEstudo vinculo) {
+        vinculo.setModo(modoDoPlanejamento(vinculo) == PlanejamentoModoAcompanhamento.MATERIAIS
+                ? PlanejamentoMaterialModo.DIRECIONADO
+                : PlanejamentoMaterialModo.APOIO);
+    }
+
+    private boolean acompanhaEtapas(PlanejamentoMaterialEstudo vinculo) {
+        PlanejamentoModoAcompanhamento modoPlanejamento = modoDoPlanejamento(vinculo);
+        return modoPlanejamento == PlanejamentoModoAcompanhamento.MATERIAIS
+                || (modoPlanejamento == PlanejamentoModoAcompanhamento.HIBRIDO
+                    && vinculo.getModo() == PlanejamentoMaterialModo.DIRECIONADO);
+    }
+
+    private PlanejamentoModoAcompanhamento modoDoPlanejamento(
+            PlanejamentoMaterialEstudo vinculo) {
+        if (vinculo.getPlanejamentoMateria() != null) {
+            return vinculo.getPlanejamentoMateria().getPlanejamento().getModoAcompanhamento();
+        }
+        return vinculo.getPlanejamentoGrupoAssuntoItem()
+                .getPlanejamentoGrupoAssunto()
+                .getPlanejamentoMateria()
+                .getPlanejamento()
+                .getModoAcompanhamento();
     }
 }

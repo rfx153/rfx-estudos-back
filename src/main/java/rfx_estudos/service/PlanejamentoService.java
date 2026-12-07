@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.Assunto;
 import rfx_estudos.domain.Planejamento;
+import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.domain.PlanejamentoGrupoAssunto;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
@@ -95,6 +96,9 @@ public class PlanejamentoService {
     public Planejamento criar(Planejamento planejamento) {
         planejamento.setId(null);
         planejamento.setAtivo(true);
+        if (planejamento.getModoAcompanhamento() == null) {
+            planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.ASSUNTOS);
+        }
         return planejamentoRepository.save(planejamento);
     }
 
@@ -105,6 +109,9 @@ public class PlanejamentoService {
                     planejamento.setNome(dados.getNome());
                     planejamento.setDescricao(dados.getDescricao());
                     planejamento.setDataFimPrevista(dados.getDataFimPrevista());
+                    if (dados.getModoAcompanhamento() != null) {
+                        planejamento.setModoAcompanhamento(dados.getModoAcompanhamento());
+                    }
                     return planejamentoRepository.save(planejamento);
                 });
     }

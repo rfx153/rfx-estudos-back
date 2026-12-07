@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,9 @@ import rfx_estudos.domain.Material;
 import rfx_estudos.dto.MaterialVinculoRequestDTO;
 import rfx_estudos.dto.PlanejamentoAssuntoOpcaoDTO;
 import rfx_estudos.dto.PlanejamentoMaterialDTO;
+import rfx_estudos.dto.PlanejamentoMaterialEtapaDTO;
+import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
+import rfx_estudos.dto.PlanejamentoMaterialModoRequestDTO;
 import rfx_estudos.service.PlanejamentoConflitoException;
 import rfx_estudos.service.PlanejamentoMaterialService;
 
@@ -39,6 +43,57 @@ public class PlanejamentoMaterialController {
         return service.listarDoPlanejamento(planejamentoId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{planejamentoId}/materiais/{vinculoId}/modo")
+    public ResponseEntity<PlanejamentoMaterialDTO> atualizarModo(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId,
+            @RequestBody PlanejamentoMaterialModoRequestDTO dados) {
+        if (dados == null || dados.modo() == null) return ResponseEntity.badRequest().build();
+        return service.atualizarModo(planejamentoId, vinculoId, dados.modo())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{planejamentoId}/materiais/{vinculoId}/etapas")
+    public ResponseEntity<List<PlanejamentoMaterialEtapaDTO>> listarEtapas(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId) {
+        return service.listarEtapas(planejamentoId, vinculoId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{planejamentoId}/materiais/{vinculoId}/etapas")
+    public ResponseEntity<PlanejamentoMaterialEtapaDTO> criarEtapa(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId,
+            @RequestBody PlanejamentoMaterialEtapaRequestDTO dados) {
+        return service.criarEtapa(planejamentoId, vinculoId, dados)
+                .map(etapa -> ResponseEntity.status(HttpStatus.CREATED).body(etapa))
+                .orElseGet(() -> ResponseEntity.badRequest().build());
+    }
+
+    @PutMapping("/{planejamentoId}/materiais/{vinculoId}/etapas/{etapaId}")
+    public ResponseEntity<PlanejamentoMaterialEtapaDTO> atualizarEtapa(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId,
+            @PathVariable Long etapaId,
+            @RequestBody PlanejamentoMaterialEtapaRequestDTO dados) {
+        return service.atualizarEtapa(planejamentoId, vinculoId, etapaId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.badRequest().build());
+    }
+
+    @DeleteMapping("/{planejamentoId}/materiais/{vinculoId}/etapas/{etapaId}")
+    public ResponseEntity<Void> removerEtapa(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId,
+            @PathVariable Long etapaId) {
+        return service.removerEtapa(planejamentoId, vinculoId, etapaId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
     }
 
     @GetMapping("/{planejamentoId}/materias/{planejamentoMateriaId}/materiais")

@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.Planejamento;
+import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
 import rfx_estudos.dto.PlanejamentoDestinoRegistroLinhaDTO;
 import rfx_estudos.repository.AssuntoRepository;
 import rfx_estudos.repository.MateriaRepository;
@@ -109,5 +110,7 @@ class PlanejamentoServiceTest {
 
         assertThat(planejamento.getId()).isNull();
         assertThat(planejamento.getAtivo()).isTrue();
+        assertThat(planejamento.getModoAcompanhamento())
+                .isEqualTo(PlanejamentoModoAcompanhamento.ASSUNTOS);
     }
 }

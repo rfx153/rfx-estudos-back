@@ -4,6 +4,9 @@ import rfx_estudos.domain.Material;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMaterialEstudo;
 import rfx_estudos.domain.PlanejamentoMateria;
+import rfx_estudos.domain.PlanejamentoMaterialModo;
+import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import java.util.List;
 
 public record PlanejamentoMaterialDTO(
         Long vinculoId,
@@ -13,7 +16,10 @@ public record PlanejamentoMaterialDTO(
         String materiaNome,
         Long itemId,
         Long assuntoId,
-        String assuntoNome) {
+        String assuntoNome,
+        PlanejamentoMaterialModo modo,
+        List<PlanejamentoMaterialEtapaDTO> etapas,
+        boolean acompanhamentoPorEtapas) {
 
     public static PlanejamentoMaterialDTO from(PlanejamentoMaterialEstudo vinculo) {
         PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
@@ -31,6 +37,22 @@ public record PlanejamentoMaterialDTO(
                 materiaPlanejada == null ? null : materiaPlanejada.getMateria().getNome(),
                 item == null ? null : item.getId(),
                 item == null ? null : item.getAssunto().getId(),
-                item == null ? null : item.getAssunto().getNome());
+                item == null ? null : item.getAssunto().getNome(),
+                vinculo.getModo(),
+                vinculo.getEtapas().stream().map(PlanejamentoMaterialEtapaDTO::from).toList(),
+                acompanhamentoPorEtapas(vinculo));
+    }
+
+    private static boolean acompanhamentoPorEtapas(PlanejamentoMaterialEstudo vinculo) {
+        PlanejamentoModoAcompanhamento modoPlanejamento = vinculo.getPlanejamentoMateria() != null
+                ? vinculo.getPlanejamentoMateria().getPlanejamento().getModoAcompanhamento()
+                : vinculo.getPlanejamentoGrupoAssuntoItem()
+                        .getPlanejamentoGrupoAssunto()
+                        .getPlanejamentoMateria()
+                        .getPlanejamento()
+                        .getModoAcompanhamento();
+        return modoPlanejamento == PlanejamentoModoAcompanhamento.MATERIAIS
+                || (modoPlanejamento == PlanejamentoModoAcompanhamento.HIBRIDO
+                    && vinculo.getModo() == PlanejamentoMaterialModo.DIRECIONADO);
     }
 }

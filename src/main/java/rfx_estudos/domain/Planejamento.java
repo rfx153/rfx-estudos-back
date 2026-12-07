@@ -24,6 +24,10 @@ public class Planejamento {
     @Column(nullable = false)
     private Boolean ativo = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modo_acompanhamento", nullable = false, length = 20)
+    private PlanejamentoModoAcompanhamento modoAcompanhamento;
+
     public Planejamento() {}
 
     public Long getId() { return id; }
@@ -40,4 +44,12 @@ public class Planejamento {
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
+
+    public PlanejamentoModoAcompanhamento getModoAcompanhamento() {
+        return modoAcompanhamento;
+    }
+    public void setModoAcompanhamento(
+            PlanejamentoModoAcompanhamento modoAcompanhamento) {
+        this.modoAcompanhamento = modoAcompanhamento;
+    }
 }

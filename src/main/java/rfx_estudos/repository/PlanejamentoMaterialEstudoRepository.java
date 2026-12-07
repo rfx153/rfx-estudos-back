@@ -14,7 +14,7 @@ public interface PlanejamentoMaterialEstudoRepository
         extends JpaRepository<PlanejamentoMaterialEstudo, Long> {
 
     @Query("""
-            select vinculo
+            select distinct vinculo
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
@@ -25,6 +25,7 @@ public interface PlanejamentoMaterialEstudoRepository
             left join fetch item.planejamentoGrupoAssunto grupo
             left join fetch grupo.planejamentoMateria materiaDoItem
             left join fetch materiaDoItem.materia
+            left join fetch vinculo.etapas
             where materiaPlanejada.planejamento.id = :planejamentoId
                or materiaDoItem.planejamento.id = :planejamentoId
             order by materiaPlanejada.ordem, materiaDoItem.ordem, material.nome
@@ -33,10 +34,11 @@ public interface PlanejamentoMaterialEstudoRepository
             @Param("planejamentoId") Long planejamentoId);
 
     @Query("""
-            select vinculo
+            select distinct vinculo
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
+            left join fetch vinculo.etapas
             where vinculo.planejamentoMateria.id = :planejamentoMateriaId
             order by material.nome
             """)
@@ -44,10 +46,11 @@ public interface PlanejamentoMaterialEstudoRepository
             @Param("planejamentoMateriaId") Long planejamentoMateriaId);
 
     @Query("""
-            select vinculo
+            select distinct vinculo
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
+            left join fetch vinculo.etapas
             where vinculo.planejamentoGrupoAssuntoItem.id = :itemId
             order by material.nome
             """)
@@ -94,4 +97,20 @@ public interface PlanejamentoMaterialEstudoRepository
     Optional<PlanejamentoMaterialEstudo> findByIdAndPlanejamentoGrupoAssuntoItemId(
             Long id,
             Long itemId);
+
+    @Query("""
+            select distinct vinculo
+            from PlanejamentoMaterialEstudo vinculo
+            left join fetch vinculo.etapas
+            left join vinculo.planejamentoMateria materiaPlanejada
+            left join vinculo.planejamentoGrupoAssuntoItem item
+            left join item.planejamentoGrupoAssunto grupo
+            left join grupo.planejamentoMateria materiaDoItem
+            where vinculo.id = :vinculoId
+              and (materiaPlanejada.planejamento.id = :planejamentoId
+                   or materiaDoItem.planejamento.id = :planejamentoId)
+            """)
+    Optional<PlanejamentoMaterialEstudo> findByIdAndPlanejamentoId(
+            @Param("vinculoId") Long vinculoId,
+            @Param("planejamentoId") Long planejamentoId);
 }

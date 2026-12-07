@@ -1,6 +1,8 @@
 package rfx_estudos.domain;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +11,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 @Entity
@@ -34,6 +41,14 @@ public class PlanejamentoMaterialEstudo {
     @Column(name = "data_vinculo", nullable = false, insertable = false, updatable = false)
     private LocalDateTime dataVinculo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PlanejamentoMaterialModo modo = PlanejamentoMaterialModo.APOIO;
+
+    @OneToMany(mappedBy = "planejamentoMaterialEstudo", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("ordem ASC, id ASC")
+    private List<PlanejamentoMaterialEtapa> etapas = new ArrayList<>();
+
     public PlanejamentoMaterialEstudo() {}
 
     public Long getId() { return id; }
@@ -56,4 +71,9 @@ public class PlanejamentoMaterialEstudo {
     }
 
     public LocalDateTime getDataVinculo() { return dataVinculo; }
+
+    public PlanejamentoMaterialModo getModo() { return modo; }
+    public void setModo(PlanejamentoMaterialModo modo) { this.modo = modo; }
+
+    public List<PlanejamentoMaterialEtapa> getEtapas() { return etapas; }
 }
