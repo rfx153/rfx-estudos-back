@@ -14,12 +14,15 @@ public class Registro {
 
     // Conexões com as tabelas de suporte
     @ManyToOne
-    @JoinColumn(name = "materia_fk", nullable = false)
+    @JoinColumn(name = "materia_fk")
     private Materia materia;
 
     @ManyToOne
-    @JoinColumn(name = "assunto_fk", nullable = false)
+    @JoinColumn(name = "assunto_fk")
     private Assunto assunto;
+
+    @OneToOne(mappedBy = "registro", cascade = CascadeType.ALL, orphanRemoval = true)
+    private RegistroDiscursiva discursiva;
 
     @ManyToOne
     @JoinColumn(name = "material_fk")
@@ -79,6 +82,12 @@ public class Registro {
 
     public Assunto getAssunto() { return assunto; }
     public void setAssunto(Assunto assunto) { this.assunto = assunto; }
+
+    public RegistroDiscursiva getDiscursiva() { return discursiva; }
+    public void setDiscursiva(RegistroDiscursiva discursiva) {
+        this.discursiva = discursiva;
+        if (discursiva != null) discursiva.setRegistro(this);
+    }
 
     public Material getMaterial() { return material; }
     public void setMaterial(Material material) { this.material = material; }

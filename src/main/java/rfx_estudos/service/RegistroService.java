@@ -2,6 +2,9 @@ package rfx_estudos.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,10 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import rfx_estudos.domain.PlanejamentoItemEtapa;
 import rfx_estudos.domain.CicloItem;
+import rfx_estudos.domain.CorrecaoDiscursiva;
 import rfx_estudos.domain.Material;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMateria;
+import rfx_estudos.domain.QuestaoDiscursiva;
 import rfx_estudos.domain.Registro;
+import rfx_estudos.domain.RegistroDiscursiva;
+import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.MaterialRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
@@ -26,6 +33,8 @@ import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.RegistroRepository;
+import rfx_estudos.repository.QuestaoDiscursivaRepository;
+import rfx_estudos.repository.TipoRegistroRepository;
 
 @Service
 public class RegistroService {
@@ -38,6 +47,8 @@ public class RegistroService {
     private final PlanejamentoGrupoAssuntoItemRepository itemRepository;
     private final MaterialRepository materialRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
+    private final QuestaoDiscursivaRepository questaoDiscursivaRepository;
+    private final TipoRegistroRepository tipoRegistroRepository;
 
     public RegistroService(
             RegistroRepository registroRepository,
@@ -47,7 +58,9 @@ public class RegistroService {
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
             MaterialRepository materialRepository,
-            PlanejamentoMaterialEstudoRepository vinculoMaterialRepository) {
+            PlanejamentoMaterialEstudoRepository vinculoMaterialRepository,
+            QuestaoDiscursivaRepository questaoDiscursivaRepository,
+            TipoRegistroRepository tipoRegistroRepository) {
         this.registroRepository = registroRepository;
         this.planejamentoItemEtapaRepository = planejamentoItemEtapaRepository;
         this.planejamentoRepository = planejamentoRepository;
@@ -56,10 +69,16 @@ public class RegistroService {
         this.itemRepository = itemRepository;
         this.materialRepository = materialRepository;
         this.vinculoMaterialRepository = vinculoMaterialRepository;
+        this.questaoDiscursivaRepository = questaoDiscursivaRepository;
+        this.tipoRegistroRepository = tipoRegistroRepository;
     }
 
     @Transactional
     public Optional<Registro> criar(Registro registro) {
+        if (!prepararDiscursiva(registro) || !materiaEAssuntoValidos(registro)) {
+            return Optional.empty();
+        }
+
         EtapaInformada etapaInformada = buscarEtapaDoPlanejamento(registro);
         if (!etapaInformada.valida()) {
             return Optional.empty();
@@ -73,6 +92,10 @@ public class RegistroService {
         registro.setId(null);
         registro.setConcluido(Boolean.TRUE.equals(registro.getConcluido()));
         registro.setPlanejamentoEtapa(etapaInformada.etapa());
+        if (registro.getDiscursiva() != null) {
+            registro.getDiscursiva().setId(null);
+            registro.getDiscursiva().setRegistro(registro);
+        }
 
         Registro criado = registroRepository.saveAndFlush(registro);
         marcarItensDoCiclo(criado);
@@ -86,9 +109,15 @@ public class RegistroService {
     @Transactional
     public Optional<Registro> atualizar(Long id, Registro dados) {
         Optional<Registro> registroExistente = registroRepository.findById(id);
+        if (registroExistente.isEmpty()
+                || !prepararDiscursiva(dados)
+                || !materiaEAssuntoValidos(dados)) {
+            return Optional.empty();
+        }
+
         EtapaInformada etapaNova = buscarEtapaDoPlanejamento(dados);
 
-        if (registroExistente.isEmpty() || !etapaNova.valida()) {
+        if (!etapaNova.valida()) {
             return Optional.empty();
         }
 
@@ -100,6 +129,7 @@ public class RegistroService {
         Registro registro = registroExistente.get();
         registro.setMateria(dados.getMateria());
         registro.setAssunto(dados.getAssunto());
+        atualizarDiscursiva(registro, dados.getDiscursiva());
         registro.setMaterial(dados.getMaterial());
         registro.setPlanejamento(dados.getPlanejamento());
         registro.setPlanejamentoMateria(dados.getPlanejamentoMateria());
@@ -138,7 +168,9 @@ public class RegistroService {
     }
 
     private void marcarItensDoCiclo(Registro registro) {
-        if (registro.getMateria() == null || registro.getMateria().getId() == null) return;
+        if (registro.getDiscursiva() != null
+                || registro.getMateria() == null
+                || registro.getMateria().getId() == null) return;
 
         Long planejamentoId = registro.getPlanejamento() != null
                 ? registro.getPlanejamento().getId()
@@ -308,6 +340,17 @@ public class RegistroService {
     }
 
     private EtapaInformada buscarEtapaDoPlanejamento(Registro registro) {
+        if (registro.getDiscursiva() != null) {
+            if (registro.getPlanejamento() == null) {
+                return new EtapaInformada(true, null);
+            }
+
+            Long planejamentoId = registro.getPlanejamento().getId();
+            boolean planejamentoValido = planejamentoId != null
+                    && planejamentoRepository.existsByIdAndAtivoTrue(planejamentoId);
+            return new EtapaInformada(planejamentoValido, null);
+        }
+
         if (registro.getPlanejamento() == null) {
             return new EtapaInformada(true, null);
         }
@@ -377,6 +420,176 @@ public class RegistroService {
         etapa.setConcluida(true);
         etapa.setDataConcluida(dataConclusao);
         planejamentoItemEtapaRepository.save(etapa);
+    }
+
+    private boolean prepararDiscursiva(Registro registro) {
+        RegistroDiscursiva discursiva = registro.getDiscursiva();
+        if (discursiva == null) return true;
+
+        Optional<TipoRegistro> tipoRegistro = buscarTipoRegistroDiscursiva(
+                registro.getTipoRegistro());
+        if (tipoRegistro.isEmpty()) return false;
+        registro.setTipoRegistro(tipoRegistro.get());
+
+        if (discursiva.getQuestaoDiscursiva() != null) {
+            Long questaoId = discursiva.getQuestaoDiscursiva().getId();
+            if (questaoId == null) return false;
+
+            Optional<QuestaoDiscursiva> questao = questaoDiscursivaRepository
+                    .findByIdAndAtivaTrue(questaoId);
+            if (questao.isEmpty() || !aplicarQuestaoPlanejada(registro, discursiva, questao.get())) {
+                return false;
+            }
+        } else {
+            String tema = textoOpcional(discursiva.getTema());
+            if (discursiva.getTipo() == null || tema == null || tema.length() > 200) {
+                return false;
+            }
+            discursiva.setTema(tema);
+        }
+
+        registro.setPlanejamentoEtapa(null);
+        if (discursiva.getQuestaoDiscursiva() == null) {
+            registro.setPlanejamentoMateria(null);
+        }
+        registro.setPlanejamentoGrupoAssuntoItem(null);
+        discursiva.setRegistro(registro);
+        return prepararCorrecoes(discursiva);
+    }
+
+    private Optional<TipoRegistro> buscarTipoRegistroDiscursiva(TipoRegistro informado) {
+        Optional<TipoRegistro> tipo = informado != null && informado.getId() != null
+                ? tipoRegistroRepository.findByIdAndAtivoTrue(informado.getId())
+                : tipoRegistroRepository.findByCodigoAndAtivoTrue("DISCURSIVA");
+        return tipo.filter(valor -> "DISCURSIVA".equals(valor.getCodigo()));
+    }
+
+    private boolean aplicarQuestaoPlanejada(
+            Registro registro,
+            RegistroDiscursiva discursiva,
+            QuestaoDiscursiva questao) {
+        Long planejamentoQuestaoId = questao.getPlanejamento().getId();
+        if (registro.getPlanejamento() != null
+                && (registro.getPlanejamento().getId() == null
+                        || !registro.getPlanejamento().getId().equals(planejamentoQuestaoId))) {
+            return false;
+        }
+
+        registro.setPlanejamento(questao.getPlanejamento());
+        registro.setPlanejamentoMateria(questao.getPlanejamentoMateria());
+        registro.setMateria(questao.getPlanejamentoMateria().getMateria());
+        registro.setAssunto(null);
+        discursiva.setQuestaoDiscursiva(questao);
+        discursiva.setTipo(questao.getTipo());
+        discursiva.setTema(questao.getTema());
+        discursiva.setNotaMaxima(questao.getNotaMaxima());
+        return true;
+    }
+
+    private boolean prepararCorrecoes(RegistroDiscursiva discursiva) {
+        List<CorrecaoDiscursiva> correcoes = new ArrayList<>(discursiva.getCorrecoes());
+        if (correcoes.isEmpty() && discursiva.getNotaObtida() != null) {
+            CorrecaoDiscursiva correcaoLegada = new CorrecaoDiscursiva();
+            correcaoLegada.setNotaObtida(discursiva.getNotaObtida());
+            correcaoLegada.setNotaMaxima(discursiva.getNotaMaxima());
+            correcaoLegada.setNomeCorretor("Não informado");
+            correcaoLegada.setFeedback(textoOpcional(discursiva.getFeedbackCorrecao()));
+            correcaoLegada.setOrdem(1);
+            correcoes.add(correcaoLegada);
+        }
+
+        BigDecimal notaMaximaPadrao = discursiva.getNotaMaxima();
+        if (notaMaximaPadrao == null && !correcoes.isEmpty()) {
+            notaMaximaPadrao = correcoes.get(0).getNotaMaxima();
+        }
+        for (int indice = 0; indice < correcoes.size(); indice++) {
+            CorrecaoDiscursiva correcao = correcoes.get(indice);
+            if (correcao == null) return false;
+            if (correcao.getNotaMaxima() == null) {
+                correcao.setNotaMaxima(notaMaximaPadrao);
+            }
+            if (!notasValidas(correcao.getNotaObtida(), correcao.getNotaMaxima())
+                    || correcao.getNotaObtida() == null
+                    || notaMaximaPadrao == null
+                    || correcao.getNotaMaxima().compareTo(notaMaximaPadrao) != 0) {
+                return false;
+            }
+            String nomeCorretor = textoOpcional(correcao.getNomeCorretor());
+            if (nomeCorretor == null || nomeCorretor.length() > 150) return false;
+            correcao.setId(null);
+            correcao.setOrdem(indice + 1);
+            correcao.setNomeCorretor(nomeCorretor);
+            correcao.setFeedback(textoOpcional(correcao.getFeedback()));
+        }
+
+        discursiva.setCorrecoes(correcoes);
+        if (correcoes.isEmpty()) {
+            discursiva.setNotaObtida(null);
+            discursiva.setFeedbackCorrecao(null);
+            return notaMaximaPadrao == null || notaMaximaPadrao.signum() > 0;
+        }
+
+        BigDecimal quantidade = BigDecimal.valueOf(correcoes.size());
+        BigDecimal mediaObtida = correcoes.stream()
+                .map(CorrecaoDiscursiva::getNotaObtida)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(quantidade, 2, RoundingMode.HALF_UP);
+        BigDecimal mediaMaxima = correcoes.stream()
+                .map(CorrecaoDiscursiva::getNotaMaxima)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(quantidade, 2, RoundingMode.HALF_UP);
+        String ultimoFeedback = correcoes.stream()
+                .map(CorrecaoDiscursiva::getFeedback)
+                .filter(feedback -> feedback != null)
+                .reduce((anterior, atual) -> atual)
+                .orElse(null);
+        discursiva.setNotaObtida(mediaObtida);
+        discursiva.setNotaMaxima(mediaMaxima);
+        discursiva.setFeedbackCorrecao(ultimoFeedback);
+        return true;
+    }
+
+    private boolean materiaEAssuntoValidos(Registro registro) {
+        if (registro.getDiscursiva() != null) {
+            return registro.getAssunto() == null || registro.getMateria() != null;
+        }
+        return registro.getMateria() != null
+                && registro.getMateria().getId() != null
+                && registro.getAssunto() != null
+                && registro.getAssunto().getId() != null;
+    }
+
+    private boolean notasValidas(BigDecimal notaObtida, BigDecimal notaMaxima) {
+        if (notaObtida != null && notaObtida.signum() < 0) return false;
+        if (notaMaxima != null && notaMaxima.signum() <= 0) return false;
+        if (notaObtida != null && notaMaxima == null) return false;
+        return notaObtida == null || notaObtida.compareTo(notaMaxima) <= 0;
+    }
+
+    private void atualizarDiscursiva(Registro registro, RegistroDiscursiva dados) {
+        if (dados == null) {
+            registro.setDiscursiva(null);
+            return;
+        }
+
+        RegistroDiscursiva existente = registro.getDiscursiva();
+        if (existente == null) {
+            dados.setId(null);
+            registro.setDiscursiva(dados);
+            return;
+        }
+
+        existente.setQuestaoDiscursiva(dados.getQuestaoDiscursiva());
+        existente.setTipo(dados.getTipo());
+        existente.setTema(dados.getTema());
+        existente.setNotaObtida(dados.getNotaObtida());
+        existente.setNotaMaxima(dados.getNotaMaxima());
+        existente.setFeedbackCorrecao(dados.getFeedbackCorrecao());
+        existente.setCorrecoes(dados.getCorrecoes());
+    }
+
+    private String textoOpcional(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     private record EtapaInformada(boolean valida, PlanejamentoItemEtapa etapa) {}

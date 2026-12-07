@@ -14,4 +14,6 @@ public interface TipoRegistroRepository extends JpaRepository<TipoRegistro, Long
     List<TipoRegistro> findByAtivoTrueOrderByNomeAsc();
 
     Optional<TipoRegistro> findByIdAndAtivoTrue(Long id);
+
+    Optional<TipoRegistro> findByCodigoAndAtivoTrue(String codigo);
 }

@@ -35,7 +35,10 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoMateria",
-            "planejamentoGrupoAssuntoItem"
+            "planejamentoGrupoAssuntoItem",
+            "discursiva",
+            "discursiva.questaoDiscursiva",
+            "discursiva.correcoes"
     })
     @Query("select r from Registro r")
     Page<Registro> buscarHistorico(Pageable pageable);
@@ -49,7 +52,10 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoMateria",
-            "planejamentoGrupoAssuntoItem"
+            "planejamentoGrupoAssuntoItem",
+            "discursiva",
+            "discursiva.questaoDiscursiva",
+            "discursiva.correcoes"
     })
     @Query("select r from Registro r where r.materia.id = :materiaId")
     Page<Registro> buscarHistoricoPorMateria(@Param("materiaId") Long materiaId, Pageable pageable);
@@ -63,7 +69,10 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoMateria",
-            "planejamentoGrupoAssuntoItem"
+            "planejamentoGrupoAssuntoItem",
+            "discursiva",
+            "discursiva.questaoDiscursiva",
+            "discursiva.correcoes"
     })
     @Query("""
             select r

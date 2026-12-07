@@ -37,6 +37,7 @@ public class TipoRegistroController {
     public ResponseEntity<TipoRegistro> criar(@RequestBody TipoRegistro tipoRegistro) {
         tipoRegistro.setId(null);
         tipoRegistro.setAtivo(true);
+        tipoRegistro.setCodigo(null);
         return ResponseEntity.ok(tipoRegistroRepository.save(tipoRegistro));
     }
 

@@ -16,6 +16,9 @@ public class TipoRegistro {
     @Column(nullable = false)
     private Boolean ativo = true;
 
+    @Column(length = 50, unique = true)
+    private String codigo;
+
     public TipoRegistro() {}
 
     public Long getId() { return id; }
@@ -26,4 +29,7 @@ public class TipoRegistro {
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
+
+    public String getCodigo() { return codigo; }
+    public void setCodigo(String codigo) { this.codigo = codigo; }
 }

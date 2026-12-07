@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,11 +18,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.Ciclo;
 import rfx_estudos.domain.CicloItem;
+import rfx_estudos.domain.CorrecaoDiscursiva;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.Assunto;
 import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
+import rfx_estudos.domain.PlanejamentoMateria;
+import rfx_estudos.domain.QuestaoDiscursiva;
 import rfx_estudos.domain.Registro;
+import rfx_estudos.domain.RegistroDiscursiva;
+import rfx_estudos.domain.TipoDiscursiva;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.MaterialRepository;
@@ -31,6 +37,8 @@ import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
+import rfx_estudos.repository.QuestaoDiscursivaRepository;
+import rfx_estudos.repository.TipoRegistroRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroServiceTest {
@@ -43,6 +51,8 @@ class RegistroServiceTest {
     @Mock private PlanejamentoGrupoAssuntoItemRepository itemRepository;
     @Mock private MaterialRepository materialRepository;
     @Mock private PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
+    @Mock private QuestaoDiscursivaRepository questaoDiscursivaRepository;
+    @Mock private TipoRegistroRepository tipoRegistroRepository;
 
     @InjectMocks private RegistroService service;
 
@@ -52,6 +62,7 @@ class RegistroServiceTest {
         matematica.setId(10L);
         Registro registro = new Registro();
         registro.setMateria(matematica);
+        registro.setAssunto(assunto(100L, matematica));
 
         Ciclo primeiroCiclo = ciclo(1L);
         CicloItem primeiraMatematica = item(primeiroCiclo, 1);
@@ -83,6 +94,7 @@ class RegistroServiceTest {
         matematica.setId(10L);
         Registro registro = new Registro();
         registro.setMateria(matematica);
+        registro.setAssunto(assunto(100L, matematica));
 
         Ciclo ciclo = ciclo(1L);
         Registro registroAnterior = new Registro();
@@ -116,6 +128,7 @@ class RegistroServiceTest {
         portugues.setId(11L);
         Registro registro = new Registro();
         registro.setMateria(matematica);
+        registro.setAssunto(assunto(100L, matematica));
 
         Ciclo ciclo = ciclo(1L);
         CicloItem ultimoPortugues = item(ciclo, 2);
@@ -146,6 +159,9 @@ class RegistroServiceTest {
         tipoRegistro.setId(3L);
         Registro registro = new Registro();
         registro.setPlanejamento(planejamento);
+        Materia materia = new Materia();
+        materia.setId(10L);
+        registro.setMateria(materia);
         registro.setAssunto(assunto);
         registro.setTipoRegistro(tipoRegistro);
         when(planejamentoRepository.existsByIdAndAtivoTrue(1L)).thenReturn(false);
@@ -154,6 +170,109 @@ class RegistroServiceTest {
 
         verify(planejamentoRepository).existsByIdAndAtivoTrue(1L);
         verifyNoInteractions(registroRepository, planejamentoItemEtapaRepository);
+    }
+
+    @Test
+    void deveCriarRegistroDeDiscursivaPlanejadaSemMateriaOuAssunto() {
+        Planejamento planejamento = new Planejamento();
+        planejamento.setId(1L);
+        QuestaoDiscursiva questao = new QuestaoDiscursiva();
+        questao.setId(2L);
+        Materia materiaDiscursiva = new Materia();
+        materiaDiscursiva.setId(20L);
+        materiaDiscursiva.setNome("Discursiva");
+        PlanejamentoMateria planejamentoMateria = new PlanejamentoMateria();
+        planejamentoMateria.setId(30L);
+        planejamentoMateria.setPlanejamento(planejamento);
+        planejamentoMateria.setMateria(materiaDiscursiva);
+        questao.setPlanejamentoMateria(planejamentoMateria);
+        questao.setTipo(TipoDiscursiva.REDACAO);
+        questao.setTema("Inteligência artificial no serviço público");
+        questao.setNotaMaxima(new BigDecimal("10.00"));
+
+        TipoRegistro tipoRegistro = tipoRegistroDiscursiva();
+        RegistroDiscursiva detalhe = new RegistroDiscursiva();
+        QuestaoDiscursiva referencia = new QuestaoDiscursiva();
+        referencia.setId(2L);
+        detalhe.setQuestaoDiscursiva(referencia);
+        detalhe.setNotaObtida(new BigDecimal("8.50"));
+
+        Registro registro = new Registro();
+        registro.setPlanejamento(planejamento);
+        registro.setTipoRegistro(tipoRegistro);
+        registro.setDiscursiva(detalhe);
+
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(6L))
+                .thenReturn(Optional.of(tipoRegistro));
+        when(questaoDiscursivaRepository.findByIdAndAtivaTrue(2L))
+                .thenReturn(Optional.of(questao));
+        when(planejamentoRepository.existsByIdAndAtivoTrue(1L)).thenReturn(true);
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getMateria()).isSameAs(materiaDiscursiva);
+        assertThat(criado.getAssunto()).isNull();
+        assertThat(criado.getPlanejamentoMateria()).isSameAs(planejamentoMateria);
+        assertThat(criado.getDiscursiva().getTipo()).isEqualTo(TipoDiscursiva.REDACAO);
+        assertThat(criado.getDiscursiva().getTema())
+                .isEqualTo("Inteligência artificial no serviço público");
+        assertThat(criado.getDiscursiva().getNotaMaxima())
+                .isEqualByComparingTo("10.00");
+        assertThat(criado.getDiscursiva().getCorrecoes()).hasSize(1);
+        assertThat(criado.getDiscursiva().getCorrecoes().get(0).getNotaObtida())
+                .isEqualByComparingTo("8.50");
+    }
+
+    @Test
+    void deveCalcularMediaDeVariasCorrecoes() {
+        TipoRegistro tipoRegistro = tipoRegistroDiscursiva();
+        RegistroDiscursiva detalhe = new RegistroDiscursiva();
+        detalhe.setTipo(TipoDiscursiva.QUESTAO_ABERTA);
+        detalhe.setTema("Controle de constitucionalidade");
+        detalhe.setNotaMaxima(BigDecimal.TEN);
+        detalhe.adicionarCorrecao(correcao("8.00", "10.00", "Primeira correção"));
+        detalhe.adicionarCorrecao(correcao("6.00", "10.00", "Segunda correção"));
+
+        Registro registro = new Registro();
+        registro.setTipoRegistro(tipoRegistro);
+        registro.setDiscursiva(detalhe);
+
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(6L))
+                .thenReturn(Optional.of(tipoRegistro));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getDiscursiva().getNotaObtida()).isEqualByComparingTo("7.00");
+        assertThat(criado.getDiscursiva().getNotaMaxima()).isEqualByComparingTo("10.00");
+        assertThat(criado.getDiscursiva().getCorrecoes()).hasSize(2);
+    }
+
+    @Test
+    void naoDeveCriarDiscursivaComNotaMaiorQueAMaxima() {
+        TipoRegistro tipoRegistro = tipoRegistroDiscursiva();
+        RegistroDiscursiva detalhe = new RegistroDiscursiva();
+        detalhe.setTipo(TipoDiscursiva.ESTUDO_DE_CASO);
+        detalhe.setTema("Responsabilidade civil do Estado");
+        detalhe.setNotaObtida(new BigDecimal("11"));
+        detalhe.setNotaMaxima(BigDecimal.TEN);
+
+        Registro registro = new Registro();
+        registro.setTipoRegistro(tipoRegistro);
+        registro.setDiscursiva(detalhe);
+
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(6L))
+                .thenReturn(Optional.of(tipoRegistro));
+
+        assertThat(service.criar(registro)).isEmpty();
+        verifyNoInteractions(registroRepository);
+    }
+
+    @Test
+    void naoDeveCriarRegistroComumSemMateriaEAssunto() {
+        assertThat(service.criar(new Registro())).isEmpty();
+        verifyNoInteractions(registroRepository);
     }
 
     private Ciclo ciclo(Long id) {
@@ -167,5 +286,30 @@ class RegistroServiceTest {
         item.setCiclo(ciclo);
         item.setOrdem(ordem);
         return item;
+    }
+
+    private Assunto assunto(Long id, Materia materia) {
+        Assunto assunto = new Assunto();
+        assunto.setId(id);
+        assunto.setMateria(materia);
+        return assunto;
+    }
+
+    private TipoRegistro tipoRegistroDiscursiva() {
+        TipoRegistro tipoRegistro = new TipoRegistro();
+        tipoRegistro.setId(6L);
+        tipoRegistro.setNome("Discursiva");
+        tipoRegistro.setCodigo("DISCURSIVA");
+        tipoRegistro.setAtivo(true);
+        return tipoRegistro;
+    }
+
+    private CorrecaoDiscursiva correcao(String obtida, String maxima, String feedback) {
+        CorrecaoDiscursiva correcao = new CorrecaoDiscursiva();
+        correcao.setNotaObtida(new BigDecimal(obtida));
+        correcao.setNotaMaxima(new BigDecimal(maxima));
+        correcao.setNomeCorretor("Maria Silva");
+        correcao.setFeedback(feedback);
+        return correcao;
     }
 }
