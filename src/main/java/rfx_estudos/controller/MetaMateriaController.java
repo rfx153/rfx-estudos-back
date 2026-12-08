@@ -33,20 +33,23 @@ public class MetaMateriaController {
     }
 
     @GetMapping
-    public List<MetaMateria> listarTodas() {
-        return metaMateriaService.listarTodas();
+    public List<MetaMateria> listarTodas(
+            @RequestParam(required = false) Long categoriaId) {
+        return metaMateriaService.listarTodas(categoriaId);
     }
 
     @GetMapping("/resumo")
     public ResponseEntity<List<MetaMateriaResumoDTO>> resumir(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
-            @RequestParam(defaultValue = "SEMANAL") PeriodoMeta periodo) {
+            @RequestParam(defaultValue = "SEMANAL") PeriodoMeta periodo,
+            @RequestParam(required = false) Long categoriaId) {
         try {
             return ResponseEntity.ok(metaMateriaService.resumir(
                     inicio,
                     fim,
-                    periodo == PeriodoMeta.MENSAL));
+                    periodo == PeriodoMeta.MENSAL,
+                    categoriaId));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         }

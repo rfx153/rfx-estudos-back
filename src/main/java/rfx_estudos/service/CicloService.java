@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityManager;
 import rfx_estudos.domain.Ciclo;
 import rfx_estudos.domain.CicloItem;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.dto.CicloItemDTO;
@@ -28,6 +29,7 @@ public class CicloService {
     private final CicloItemRepository cicloItemRepository;
     private final MateriaRepository materiaRepository;
     private final PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository;
+    private final CategoriaService categoriaService;
     private final EntityManager entityManager;
 
     public CicloService(
@@ -35,17 +37,21 @@ public class CicloService {
             CicloItemRepository cicloItemRepository,
             MateriaRepository materiaRepository,
             PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository,
+            CategoriaService categoriaService,
             EntityManager entityManager) {
         this.cicloRepository = cicloRepository;
         this.cicloItemRepository = cicloItemRepository;
         this.materiaRepository = materiaRepository;
         this.planejamentoGrupoMateriaRepository = planejamentoGrupoMateriaRepository;
+        this.categoriaService = categoriaService;
         this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
-    public List<Ciclo> listarTodos() {
-        return cicloRepository.findAllByOrderByNomeAsc();
+    public List<Ciclo> listarTodos(Long categoriaId) {
+        return categoriaId == null
+                ? cicloRepository.findAllByOrderByNomeAsc()
+                : cicloRepository.findByCategoriaIdOrderByNomeAsc(categoriaId);
     }
 
     @Transactional(readOnly = true)
@@ -56,6 +62,7 @@ public class CicloService {
     @Transactional
     public Ciclo criar(Ciclo dados) {
         Ciclo ciclo = new Ciclo();
+        ciclo.setCategoria(resolverCategoria(dados));
         preencherCiclo(ciclo, dados);
         return cicloRepository.save(ciclo);
     }
@@ -63,6 +70,7 @@ public class CicloService {
     @Transactional
     public Optional<Ciclo> atualizar(Long id, Ciclo dados) {
         return cicloRepository.findById(id).map(ciclo -> {
+            atualizarCategoria(ciclo, dados);
             preencherCiclo(ciclo, dados);
             return cicloRepository.save(ciclo);
         });
@@ -109,7 +117,7 @@ public class CicloService {
 
         CicloItem item = new CicloItem();
         item.setCiclo(ciclo.get());
-        if (!preencherReferencia(item, dados, cicloId, false)) {
+        if (!preencherReferencia(item, dados, ciclo.get(), false)) {
             return Optional.empty();
         }
         preencherItem(item, dados);
@@ -121,7 +129,8 @@ public class CicloService {
     @Transactional
     public Optional<CicloItem> atualizarItem(Long cicloId, Long id, CicloItemDTO dados) {
         Optional<CicloItem> item = cicloItemRepository.findByIdAndCicloId(id, cicloId);
-        if (item.isEmpty() || !preencherReferencia(item.get(), dados, cicloId, true)) {
+        if (item.isEmpty()
+                || !preencherReferencia(item.get(), dados, item.get().getCiclo(), true)) {
             return Optional.empty();
         }
 
@@ -166,11 +175,16 @@ public class CicloService {
     private boolean preencherReferencia(
             CicloItem item,
             CicloItemDTO dados,
-            Long cicloId,
+            Ciclo ciclo,
             boolean atualizacao) {
         if (dados.getMateriaId() != null) {
             Optional<Materia> materia = materiaRepository.findByIdAndAtivoTrue(dados.getMateriaId());
             if (materia.isEmpty()) return false;
+            if (!materiaRepository.existsByIdAndCategoriasId(
+                    dados.getMateriaId(), ciclo.getCategoria().getId())) {
+                throw new CicloConflitoException(
+                        "A matéria não pertence à categoria do ciclo");
+            }
             item.setMateria(materia.get());
             item.setPlanejamentoGrupoMateria(null);
             return true;
@@ -179,10 +193,15 @@ public class CicloService {
         Optional<PlanejamentoGrupoMateria> grupo = planejamentoGrupoMateriaRepository
                 .findByIdAndPlanejamentoAtivoTrue(dados.getPlanejamentoGrupoMateriaId());
         if (grupo.isEmpty()) return false;
+        if (!grupo.get().getPlanejamento().getCategoria().getId()
+                .equals(ciclo.getCategoria().getId())) {
+            throw new CicloConflitoException(
+                    "O bloco não pertence à categoria do ciclo");
+        }
         boolean mesmoGrupo = atualizacao && item.getPlanejamentoGrupoMateria() != null
                 && item.getPlanejamentoGrupoMateria().getId().equals(dados.getPlanejamentoGrupoMateriaId());
         if (!mesmoGrupo && cicloItemRepository.existsByCicloIdAndPlanejamentoGrupoMateriaId(
-                cicloId, dados.getPlanejamentoGrupoMateriaId())) {
+                ciclo.getId(), dados.getPlanejamentoGrupoMateriaId())) {
             throw new CicloConflitoException("O bloco já pertence a este ciclo");
         }
         item.setMateria(null);
@@ -260,6 +279,26 @@ public class CicloService {
         ciclo.setNome(dados.getNome().trim());
         ciclo.setAtivo(dados.getAtivo() == null ? true : dados.getAtivo());
         ciclo.setObservacoes(limparTexto(dados.getObservacoes()));
+    }
+
+    private Categoria resolverCategoria(Ciclo dados) {
+        Long categoriaId = dados.getCategoria() == null
+                ? null
+                : dados.getCategoria().getId();
+        return categoriaService.resolver(categoriaId)
+                .orElseThrow(() -> new IllegalArgumentException("Categoria inválida"));
+    }
+
+    private void atualizarCategoria(Ciclo ciclo, Ciclo dados) {
+        if (dados.getCategoria() == null) return;
+
+        Categoria categoria = resolverCategoria(dados);
+        if (ciclo.getCategoria().getId().equals(categoria.getId())) return;
+        if (cicloItemRepository.existsByCicloId(ciclo.getId())) {
+            throw new CicloConflitoException(
+                    "Não é possível alterar a categoria de um ciclo com itens");
+        }
+        ciclo.setCategoria(categoria);
     }
 
     private void preencherItem(CicloItem item, CicloItemDTO dados) {

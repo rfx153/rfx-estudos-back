@@ -12,12 +12,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.repository.CategoriaRepository;
 import rfx_estudos.repository.MateriaRepository;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/materias")
@@ -32,7 +35,13 @@ public class MateriaController {
 
     @GetMapping
     public List<Materia> listarTodas(
+            @RequestParam(required = false) Long categoriaId,
             @RequestParam(defaultValue = "false") boolean incluirInativas) {
+        if (categoriaId != null) {
+            return incluirInativas
+                    ? materiaRepository.findDistinctByCategoriasIdOrderByNomeAsc(categoriaId)
+                    : materiaRepository.findDistinctByCategoriasIdAndAtivoTrueOrderByNomeAsc(categoriaId);
+        }
         return incluirInativas
                 ? materiaRepository.findAllByOrderByNomeAsc()
                 : materiaRepository.findByAtivoTrueOrderByNomeAsc();
@@ -51,7 +60,7 @@ public class MateriaController {
         materia.setId(null);
         materia.setNome(nome);
         materia.setAtivo(true);
-        materia.setCategorias(categoriasExistentes(materia));
+        materia.setCategorias(categoriasExistentes(materia, Set.of()));
         Materia novaMateria = materiaRepository.save(materia);
         return ResponseEntity.ok(novaMateria);
     }
@@ -69,7 +78,10 @@ public class MateriaController {
                     }
 
                     materia.setNome(nome);
-                    materia.setCategorias(categoriasExistentes(dados));
+                    Set<Long> categoriasAtuais = materia.getCategorias().stream()
+                            .map(Categoria::getId)
+                            .collect(Collectors.toSet());
+                    materia.setCategorias(categoriasExistentes(dados, categoriasAtuais));
                     return ResponseEntity.ok(materiaRepository.save(materia));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -91,12 +103,26 @@ public class MateriaController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    private java.util.Set<Categoria> categoriasExistentes(Materia materia) {
+    private Set<Categoria> categoriasExistentes(
+            Materia materia,
+            Set<Long> categoriasInativasPermitidas) {
         if (materia.getCategorias() == null) return new java.util.HashSet<>();
         return materia.getCategorias().stream()
                 .map(categoria -> categoriaRepository.findById(categoria.getId())
                         .orElseThrow(() -> new IllegalArgumentException(
                                 "Categoria não encontrada: " + categoria.getId())))
-                .collect(java.util.stream.Collectors.toSet());
+                .peek(categoria -> {
+                    if (!Boolean.TRUE.equals(categoria.getAtivo())
+                            && !categoriasInativasPermitidas.contains(categoria.getId())) {
+                        throw new IllegalArgumentException(
+                                "Categoria desativada: " + categoria.getId());
+                    }
+                })
+                .collect(Collectors.toSet());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Void> tratarCategoriaInvalida() {
+        return ResponseEntity.badRequest().build();
     }
 }

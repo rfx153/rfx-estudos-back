@@ -36,9 +36,10 @@ public class MetaSemanalController {
     public ResponseEntity<List<MetaSemanalResumoDTO>> resumir(
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate inicioSemana) {
+            LocalDate inicioSemana,
+            @RequestParam(required = false) Long categoriaId) {
         try {
-            return ResponseEntity.ok(metaSemanalService.resumir(inicioSemana));
+            return ResponseEntity.ok(metaSemanalService.resumir(inicioSemana, categoriaId));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         }

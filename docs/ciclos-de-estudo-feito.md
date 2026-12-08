@@ -49,6 +49,7 @@ ciclos
 ciclos
 ------
 id              BIGSERIAL PRIMARY KEY
+categoria_fk    INTEGER NOT NULL
 nome            VARCHAR(150) NOT NULL
 ativo           BOOLEAN NOT NULL DEFAULT TRUE
 observacoes     TEXT
@@ -56,9 +57,9 @@ criado_em       TIMESTAMP NOT NULL
 atualizado_em   TIMESTAMP NOT NULL
 ```
 
-Cada ciclo possui um nome que explique a combinação de matérias, como
-`PT / Matemática` ou `TI`. O vínculo com usuário será adicionado quando o
-projeto possuir autenticação e uma entidade de usuário.
+Cada ciclo pertence a uma categoria e possui um nome que explique a combinação
+de matérias, como `PT / Matemática` ou `TI`. Matérias e blocos adicionados ao
+ciclo devem pertencer à mesma categoria.
 
 ## Matérias do ciclo
 
@@ -95,14 +96,15 @@ Por enquanto, não serão implementados:
 - histórico das passagens pelo ciclo.
 
 Ao salvar um registro, o backend conclui somente o primeiro item ativo e pendente
-de cada ciclo cuja matéria corresponda ao registro, mesmo que existam itens
-anteriores ainda pendentes. Se a mesma matéria aparecer mais de uma vez, cada
-registro conclui apenas a primeira ocorrência correspondente ainda pendente.
+de cada ciclo da mesma categoria cuja matéria corresponda ao registro, mesmo que
+existam itens anteriores ainda pendentes. Se a mesma matéria aparecer mais de
+uma vez, cada registro conclui apenas a primeira ocorrência correspondente ainda
+pendente.
 
 ## API implementada
 
 ```text
-GET    /api/ciclos
+GET    /api/ciclos?categoriaId={categoriaId}
 GET    /api/ciclos/{id}
 POST   /api/ciclos
 PUT    /api/ciclos/{id}

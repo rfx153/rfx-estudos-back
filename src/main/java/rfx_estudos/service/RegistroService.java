@@ -27,6 +27,7 @@ import rfx_estudos.domain.RegistroDiscursiva;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.MaterialRepository;
+import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
@@ -46,9 +47,11 @@ public class RegistroService {
     private final PlanejamentoMateriaRepository planejamentoMateriaRepository;
     private final PlanejamentoGrupoAssuntoItemRepository itemRepository;
     private final MaterialRepository materialRepository;
+    private final MateriaRepository materiaRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
     private final QuestaoDiscursivaRepository questaoDiscursivaRepository;
     private final TipoRegistroRepository tipoRegistroRepository;
+    private final CategoriaService categoriaService;
 
     public RegistroService(
             RegistroRepository registroRepository,
@@ -58,9 +61,11 @@ public class RegistroService {
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
             MaterialRepository materialRepository,
+            MateriaRepository materiaRepository,
             PlanejamentoMaterialEstudoRepository vinculoMaterialRepository,
             QuestaoDiscursivaRepository questaoDiscursivaRepository,
-            TipoRegistroRepository tipoRegistroRepository) {
+            TipoRegistroRepository tipoRegistroRepository,
+            CategoriaService categoriaService) {
         this.registroRepository = registroRepository;
         this.planejamentoItemEtapaRepository = planejamentoItemEtapaRepository;
         this.planejamentoRepository = planejamentoRepository;
@@ -68,14 +73,19 @@ public class RegistroService {
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.itemRepository = itemRepository;
         this.materialRepository = materialRepository;
+        this.materiaRepository = materiaRepository;
         this.vinculoMaterialRepository = vinculoMaterialRepository;
         this.questaoDiscursivaRepository = questaoDiscursivaRepository;
         this.tipoRegistroRepository = tipoRegistroRepository;
+        this.categoriaService = categoriaService;
     }
 
     @Transactional
     public Optional<Registro> criar(Registro registro) {
-        if (!prepararDiscursiva(registro) || !materiaEAssuntoValidos(registro)) {
+        if (!prepararDiscursiva(registro)
+                || !prepararCategoria(registro, null)
+                || !prepararTipoRegistroSemMateria(registro)
+                || !materiaEAssuntoValidos(registro)) {
             return Optional.empty();
         }
 
@@ -111,6 +121,8 @@ public class RegistroService {
         Optional<Registro> registroExistente = registroRepository.findById(id);
         if (registroExistente.isEmpty()
                 || !prepararDiscursiva(dados)
+                || !prepararCategoria(dados, registroExistente.get())
+                || !prepararTipoRegistroSemMateria(dados)
                 || !materiaEAssuntoValidos(dados)) {
             return Optional.empty();
         }
@@ -127,6 +139,7 @@ public class RegistroService {
         }
 
         Registro registro = registroExistente.get();
+        registro.setCategoria(dados.getCategoria());
         registro.setMateria(dados.getMateria());
         registro.setAssunto(dados.getAssunto());
         atualizarDiscursiva(registro, dados.getDiscursiva());
@@ -177,7 +190,8 @@ public class RegistroService {
                 : null;
         List<CicloItem> itens = cicloItemRepository.buscarPendentesDoRegistro(
                 registro.getMateria().getId(),
-                planejamentoId);
+                planejamentoId,
+                registro.getCategoria().getId());
         List<CicloItem> primeirosPorCiclo = itens.stream()
                 .collect(Collectors.toMap(
                         item -> item.getCiclo().getId(),
@@ -347,7 +361,8 @@ public class RegistroService {
 
             Long planejamentoId = registro.getPlanejamento().getId();
             boolean planejamentoValido = planejamentoId != null
-                    && planejamentoRepository.existsByIdAndAtivoTrue(planejamentoId);
+                    && planejamentoRepository.existsByIdAndAtivoTrueAndCategoriaId(
+                            planejamentoId, registro.getCategoria().getId());
             return new EtapaInformada(planejamentoValido, null);
         }
 
@@ -367,7 +382,8 @@ public class RegistroService {
             return new EtapaInformada(false, null);
         }
 
-        if (!planejamentoRepository.existsByIdAndAtivoTrue(planejamentoId)) {
+        if (!planejamentoRepository.existsByIdAndAtivoTrueAndCategoriaId(
+                planejamentoId, registro.getCategoria().getId())) {
             return new EtapaInformada(false, null);
         }
 
@@ -551,12 +567,66 @@ public class RegistroService {
 
     private boolean materiaEAssuntoValidos(Registro registro) {
         if (registro.getDiscursiva() != null) {
-            return registro.getAssunto() == null || registro.getMateria() != null;
+            return (registro.getAssunto() == null || registro.getMateria() != null)
+                    && materiaPertenceCategoria(registro);
+        }
+        if (registro.getMateria() == null) {
+            return registro.getAssunto() == null
+                    && registro.getCategoria() != null
+                    && !CategoriaService.CATEGORIA_CONCURSO.equalsIgnoreCase(
+                            registro.getCategoria().getNome())
+                    && registro.getTipoRegistro() != null
+                    && registro.getTipoRegistro().getId() != null;
         }
         return registro.getMateria() != null
                 && registro.getMateria().getId() != null
                 && registro.getAssunto() != null
-                && registro.getAssunto().getId() != null;
+                && registro.getAssunto().getId() != null
+                && materiaPertenceCategoria(registro);
+    }
+
+    private boolean prepararCategoria(Registro dados, Registro registroExistente) {
+        Long categoriaId = dados.getCategoria() != null
+                ? dados.getCategoria().getId()
+                : null;
+        if (categoriaId == null && registroExistente != null) {
+            dados.setCategoria(registroExistente.getCategoria());
+            return true;
+        }
+
+        return categoriaService.resolver(categoriaId)
+                .map(categoria -> {
+                    dados.setCategoria(categoria);
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    private boolean materiaPertenceCategoria(Registro registro) {
+        if (registro.getMateria() == null) return true;
+        return registro.getMateria().getId() != null
+                && registro.getCategoria() != null
+                && registro.getCategoria().getId() != null
+                && materiaRepository.existsByIdAndCategoriasId(
+                        registro.getMateria().getId(), registro.getCategoria().getId());
+    }
+
+    private boolean prepararTipoRegistroSemMateria(Registro registro) {
+        if (registro.getDiscursiva() != null || registro.getMateria() != null) {
+            return true;
+        }
+        if (registro.getTipoRegistro() == null
+                || registro.getTipoRegistro().getId() == null) {
+            return false;
+        }
+
+        return tipoRegistroRepository
+                .findByIdAndAtivoTrue(registro.getTipoRegistro().getId())
+                .map(tipo -> {
+                    registro.setTipoRegistro(tipo);
+                    return true;
+                })
+                .orElse(false);
     }
 
     private boolean notasValidas(BigDecimal notaObtida, BigDecimal notaMaxima) {

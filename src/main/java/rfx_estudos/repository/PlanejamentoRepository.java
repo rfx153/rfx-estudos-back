@@ -12,7 +12,13 @@ public interface PlanejamentoRepository extends JpaRepository<Planejamento, Long
 
     List<Planejamento> findByAtivoTrueOrderByNomeAsc();
 
+    List<Planejamento> findByCategoriaIdOrderByNomeAsc(Long categoriaId);
+
+    List<Planejamento> findByCategoriaIdAndAtivoTrueOrderByNomeAsc(Long categoriaId);
+
     Optional<Planejamento> findByIdAndAtivoTrue(Long id);
 
     boolean existsByIdAndAtivoTrue(Long id);
+
+    boolean existsByIdAndAtivoTrueAndCategoriaId(Long id, Long categoriaId);
 }

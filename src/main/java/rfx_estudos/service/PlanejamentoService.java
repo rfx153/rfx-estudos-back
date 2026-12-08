@@ -56,6 +56,7 @@ public class PlanejamentoService {
     private final AssuntoRepository assuntoRepository;
     private final TipoRegistroRepository tipoRegistroRepository;
     private final RegistroRepository registroRepository;
+    private final CategoriaService categoriaService;
 
     public PlanejamentoService(
             PlanejamentoRepository planejamentoRepository,
@@ -67,7 +68,8 @@ public class PlanejamentoService {
             MateriaRepository materiaRepository,
             AssuntoRepository assuntoRepository,
             TipoRegistroRepository tipoRegistroRepository,
-            RegistroRepository registroRepository) {
+            RegistroRepository registroRepository,
+            CategoriaService categoriaService) {
         this.planejamentoRepository = planejamentoRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.planejamentoGrupoAssuntoRepository = planejamentoGrupoAssuntoRepository;
@@ -78,10 +80,16 @@ public class PlanejamentoService {
         this.assuntoRepository = assuntoRepository;
         this.tipoRegistroRepository = tipoRegistroRepository;
         this.registroRepository = registroRepository;
+        this.categoriaService = categoriaService;
     }
 
     @Transactional(readOnly = true)
-    public List<Planejamento> listarTodos(boolean incluirInativos) {
+    public List<Planejamento> listarTodos(Long categoriaId, boolean incluirInativos) {
+        if (categoriaId != null) {
+            return incluirInativos
+                    ? planejamentoRepository.findByCategoriaIdOrderByNomeAsc(categoriaId)
+                    : planejamentoRepository.findByCategoriaIdAndAtivoTrueOrderByNomeAsc(categoriaId);
+        }
         return incluirInativos
                 ? planejamentoRepository.findAllByOrderByNomeAsc()
                 : planejamentoRepository.findByAtivoTrueOrderByNomeAsc();
@@ -94,6 +102,11 @@ public class PlanejamentoService {
 
     @Transactional
     public Planejamento criar(Planejamento planejamento) {
+        Long categoriaId = planejamento.getCategoria() == null
+                ? null
+                : planejamento.getCategoria().getId();
+        planejamento.setCategoria(categoriaService.resolver(categoriaId)
+                .orElseThrow(() -> new IllegalArgumentException("Categoria inválida")));
         planejamento.setId(null);
         planejamento.setAtivo(true);
         if (planejamento.getModoAcompanhamento() == null) {
@@ -106,6 +119,19 @@ public class PlanejamentoService {
     public Optional<Planejamento> atualizar(Long id, Planejamento dados) {
         return planejamentoRepository.findByIdAndAtivoTrue(id)
                 .map(planejamento -> {
+                    if (dados.getCategoria() != null) {
+                        Long categoriaId = dados.getCategoria().getId();
+                        var categoria = categoriaService.resolver(categoriaId)
+                                .orElseThrow(() -> new IllegalArgumentException("Categoria inválida"));
+                        boolean alterouCategoria = !planejamento.getCategoria().getId()
+                                .equals(categoria.getId());
+                        if (alterouCategoria
+                                && planejamentoMateriaRepository.existsByPlanejamentoId(id)) {
+                            throw new PlanejamentoConflitoException(
+                                    "Não é possível alterar a categoria de um planejamento com matérias");
+                        }
+                        planejamento.setCategoria(categoria);
+                    }
                     planejamento.setNome(dados.getNome());
                     planejamento.setDescricao(dados.getDescricao());
                     planejamento.setDataFimPrevista(dados.getDataFimPrevista());
@@ -289,7 +315,8 @@ public class PlanejamentoService {
         Optional<Planejamento> planejamento = planejamentoRepository.findByIdAndAtivoTrue(planejamentoId);
         Optional<Materia> materia = buscarMateriaPorId(dados.getMateriaId());
 
-        if (planejamento.isEmpty() || materia.isEmpty()) {
+        if (planejamento.isEmpty() || materia.isEmpty()
+                || !materiaPertenceAoPlanejamento(materia.get(), planejamento.get())) {
             return Optional.empty();
         }
 
@@ -310,7 +337,9 @@ public class PlanejamentoService {
                 buscarPlanejamentoMateria(planejamentoId, id);
         Optional<Materia> materia = buscarMateriaPorId(dados.getMateriaId());
 
-        if (planejamentoMateria.isEmpty() || materia.isEmpty()) {
+        if (planejamentoMateria.isEmpty() || materia.isEmpty()
+                || !materiaPertenceAoPlanejamento(
+                        materia.get(), planejamentoMateria.get().getPlanejamento())) {
             return Optional.empty();
         }
 
@@ -1001,6 +1030,15 @@ public class PlanejamentoService {
         }
 
         return assuntoRepository.findByIdAndAtivoTrue(assuntoId);
+    }
+
+    private boolean materiaPertenceAoPlanejamento(
+            Materia materia,
+            Planejamento planejamento) {
+        return planejamento.getCategoria() != null
+                && planejamento.getCategoria().getId() != null
+                && materiaRepository.existsByIdAndCategoriasId(
+                        materia.getId(), planejamento.getCategoria().getId());
     }
 
     private Optional<TipoRegistro> buscarTipoRegistroPorId(Long tipoRegistroId) {

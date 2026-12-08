@@ -12,6 +12,10 @@ public class Registro {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "categoria_fk", nullable = false)
+    private Categoria categoria;
+
     // Conexões com as tabelas de suporte
     @ManyToOne
     @JoinColumn(name = "materia_fk")
@@ -76,6 +80,9 @@ public class Registro {
     // Getters e Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
     public Materia getMateria() { return materia; }
     public void setMateria(Materia materia) { this.materia = materia; }

@@ -15,7 +15,13 @@ public interface MateriaRepository extends JpaRepository<Materia, Long> {
 
     List<Materia> findByAtivoTrueOrderByNomeAsc();
 
+    List<Materia> findDistinctByCategoriasIdOrderByNomeAsc(Long categoriaId);
+
+    List<Materia> findDistinctByCategoriasIdAndAtivoTrueOrderByNomeAsc(Long categoriaId);
+
     Optional<Materia> findByIdAndAtivoTrue(Long id);
+
+    boolean existsByIdAndCategoriasId(Long id, Long categoriaId);
 
     @Query("""
             select count(materia)

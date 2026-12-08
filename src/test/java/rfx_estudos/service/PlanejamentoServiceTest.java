@@ -5,17 +5,20 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.Planejamento;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
 import rfx_estudos.dto.PlanejamentoDestinoRegistroLinhaDTO;
 import rfx_estudos.repository.AssuntoRepository;
@@ -42,9 +45,18 @@ class PlanejamentoServiceTest {
     @Mock private AssuntoRepository assuntoRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
     @Mock private RegistroRepository registroRepository;
+    @Mock private CategoriaService categoriaService;
     @Mock private PlanejamentoDestinoRegistroLinhaDTO linha;
 
     @InjectMocks private PlanejamentoService service;
+
+    @BeforeEach
+    void configurarCategoriaPadrao() {
+        Categoria concurso = new Categoria();
+        concurso.setId(1L);
+        concurso.setNome("CONCURSO");
+        lenient().when(categoriaService.resolver(null)).thenReturn(Optional.of(concurso));
+    }
 
     @Test
     void deveListarDestinosComUmaUnicaConsulta() {
@@ -93,7 +105,7 @@ class PlanejamentoServiceTest {
         when(planejamentoRepository.findByAtivoTrueOrderByNomeAsc())
                 .thenReturn(List.of(planejamento));
 
-        assertThat(service.listarTodos(false)).containsExactly(planejamento);
+        assertThat(service.listarTodos(null, false)).containsExactly(planejamento);
 
         verify(planejamentoRepository).findByAtivoTrueOrderByNomeAsc();
         verify(planejamentoRepository, never()).findAllByOrderByNomeAsc();

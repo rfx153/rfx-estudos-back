@@ -50,8 +50,9 @@ public class PlanejamentoController {
 
     @GetMapping
     public List<Planejamento> listarTodos(
+            @RequestParam(required = false) Long categoriaId,
             @RequestParam(defaultValue = "false") boolean incluirInativos) {
-        return planejamentoService.listarTodos(incluirInativos);
+        return planejamentoService.listarTodos(categoriaId, incluirInativos);
     }
 
     @GetMapping("/{id}")
@@ -662,5 +663,10 @@ public class PlanejamentoController {
     })
     public ResponseEntity<Void> tratarConflito() {
         return ResponseEntity.status(409).build();
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Void> tratarDadosInvalidos() {
+        return ResponseEntity.badRequest().build();
     }
 }

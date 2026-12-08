@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import rfx_estudos.domain.Materia;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.MetaMateria;
 import rfx_estudos.dto.MetaMateriaDTO;
 import rfx_estudos.dto.MetaMateriaResumoDTO;
@@ -19,28 +20,42 @@ public class MetaMateriaService {
 
     private final MetaMateriaRepository metaMateriaRepository;
     private final MateriaRepository materiaRepository;
+    private final CategoriaService categoriaService;
 
     public MetaMateriaService(
             MetaMateriaRepository metaMateriaRepository,
-            MateriaRepository materiaRepository) {
+            MateriaRepository materiaRepository,
+            CategoriaService categoriaService) {
         this.metaMateriaRepository = metaMateriaRepository;
         this.materiaRepository = materiaRepository;
+        this.categoriaService = categoriaService;
     }
 
     @Transactional(readOnly = true)
-    public List<MetaMateria> listarTodas() {
-        return metaMateriaRepository.findAllByOrderByMateriaNomeAsc();
+    public List<MetaMateria> listarTodas(Long categoriaId) {
+        return categoriaId == null
+                ? metaMateriaRepository.findAllByOrderByMateriaNomeAsc()
+                : metaMateriaRepository.findByCategoriaIdOrderByMateriaNomeAsc(categoriaId);
     }
 
     @Transactional
     public Optional<MetaMateria> criar(MetaMateriaDTO dados) {
-        if (!dadosValidos(dados) || metaMateriaRepository.findByMateriaId(dados.getMateriaId()).isPresent()) {
+        if (!dadosValidos(dados)) {
+            return Optional.empty();
+        }
+
+        Optional<Categoria> categoria = categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty()
+                || !materiaRepository.existsByIdAndCategoriasId(
+                        dados.getMateriaId(), categoria.get().getId())
+                || metaMateriaRepository.findByCategoriaIdAndMateriaId(
+                        categoria.get().getId(), dados.getMateriaId()).isPresent()) {
             return Optional.empty();
         }
 
         return materiaRepository.findByIdAndAtivoTrue(dados.getMateriaId()).map(materia -> {
             MetaMateria meta = new MetaMateria();
-            preencher(meta, materia, dados);
+            preencher(meta, categoria.get(), materia, dados);
             return metaMateriaRepository.save(meta);
         });
     }
@@ -57,12 +72,19 @@ public class MetaMateriaService {
             return Optional.empty();
         }
 
-        Optional<MetaMateria> outraMeta = metaMateriaRepository.findByMateriaId(dados.getMateriaId());
+        Optional<Categoria> categoria = dados.getCategoriaId() == null
+                ? Optional.of(meta.get().getCategoria())
+                : categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty() || !materiaRepository.existsByIdAndCategoriasId(
+                dados.getMateriaId(), categoria.get().getId())) return Optional.empty();
+
+        Optional<MetaMateria> outraMeta = metaMateriaRepository
+                .findByCategoriaIdAndMateriaId(categoria.get().getId(), dados.getMateriaId());
         if (outraMeta.isPresent() && !outraMeta.get().getId().equals(id)) {
             return Optional.empty();
         }
 
-        preencher(meta.get(), materia.get(), dados);
+        preencher(meta.get(), categoria.get(), materia.get(), dados);
         return Optional.of(metaMateriaRepository.save(meta.get()));
     }
 
@@ -80,15 +102,18 @@ public class MetaMateriaService {
     public List<MetaMateriaResumoDTO> resumir(
             LocalDate inicio,
             LocalDate fim,
-            boolean mensal) {
+            boolean mensal,
+            Long categoriaId) {
         if (inicio == null || fim == null || inicio.isAfter(fim)) {
             throw new IllegalArgumentException("O período informado é inválido");
         }
 
         long multiplicador = mensal ? 4L : 1L;
-        return metaMateriaRepository.resumirPorPeriodo(inicio, fim).stream()
+        return metaMateriaRepository.resumirPorPeriodo(inicio, fim, categoriaId).stream()
                 .map(meta -> new MetaMateriaResumoDTO(
                         meta.getId(),
+                        meta.getCategoriaId(),
+                        meta.getCategoriaNome(),
                         meta.getMateriaId(),
                         meta.getMateriaNome(),
                         meta.getMetaSemanalMinutos(),
@@ -104,7 +129,12 @@ public class MetaMateriaService {
                 && dados.getMetaSemanalMinutos() > 0;
     }
 
-    private void preencher(MetaMateria meta, Materia materia, MetaMateriaDTO dados) {
+    private void preencher(
+            MetaMateria meta,
+            Categoria categoria,
+            Materia materia,
+            MetaMateriaDTO dados) {
+        meta.setCategoria(categoria);
         meta.setMateria(materia);
         meta.setMetaSemanalMinutos(dados.getMetaSemanalMinutos());
     }

@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -17,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.Ciclo;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.CorrecaoDiscursiva;
 import rfx_estudos.domain.Materia;
@@ -31,6 +35,7 @@ import rfx_estudos.domain.TipoDiscursiva;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.MaterialRepository;
+import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
@@ -50,11 +55,23 @@ class RegistroServiceTest {
     @Mock private PlanejamentoMateriaRepository planejamentoMateriaRepository;
     @Mock private PlanejamentoGrupoAssuntoItemRepository itemRepository;
     @Mock private MaterialRepository materialRepository;
+    @Mock private MateriaRepository materiaRepository;
     @Mock private PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
     @Mock private QuestaoDiscursivaRepository questaoDiscursivaRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
+    @Mock private CategoriaService categoriaService;
 
     @InjectMocks private RegistroService service;
+
+    @BeforeEach
+    void configurarCategoriaPadrao() {
+        Categoria concurso = new Categoria();
+        concurso.setId(1L);
+        concurso.setNome("CONCURSO");
+        lenient().when(categoriaService.resolver(null)).thenReturn(Optional.of(concurso));
+        lenient().when(materiaRepository.existsByIdAndCategoriasId(anyLong(), anyLong()))
+                .thenReturn(true);
+    }
 
     @Test
     void deveConcluirPrimeiraOcorrenciaCorrespondentePorCicloMesmoForaDaOrdem() {
@@ -70,7 +87,7 @@ class RegistroServiceTest {
         CicloItem matematicaOutroCiclo = item(ciclo(2L), 2);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
                 .thenReturn(List.of(
                         segundaMatematica,
                         primeiraMatematica,
@@ -108,7 +125,7 @@ class RegistroServiceTest {
         proximaMatematica.setMateria(matematica);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
                 .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
@@ -137,7 +154,7 @@ class RegistroServiceTest {
         proximaMatematica.setMateria(matematica);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
                 .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
@@ -164,11 +181,12 @@ class RegistroServiceTest {
         registro.setMateria(materia);
         registro.setAssunto(assunto);
         registro.setTipoRegistro(tipoRegistro);
-        when(planejamentoRepository.existsByIdAndAtivoTrue(1L)).thenReturn(false);
+        when(planejamentoRepository.existsByIdAndAtivoTrueAndCategoriaId(1L, 1L))
+                .thenReturn(false);
 
         assertThat(service.criar(registro)).isEmpty();
 
-        verify(planejamentoRepository).existsByIdAndAtivoTrue(1L);
+        verify(planejamentoRepository).existsByIdAndAtivoTrueAndCategoriaId(1L, 1L);
         verifyNoInteractions(registroRepository, planejamentoItemEtapaRepository);
     }
 
@@ -206,7 +224,8 @@ class RegistroServiceTest {
                 .thenReturn(Optional.of(tipoRegistro));
         when(questaoDiscursivaRepository.findByIdAndAtivaTrue(2L))
                 .thenReturn(Optional.of(questao));
-        when(planejamentoRepository.existsByIdAndAtivoTrue(1L)).thenReturn(true);
+        when(planejamentoRepository.existsByIdAndAtivoTrueAndCategoriaId(1L, 1L))
+                .thenReturn(true);
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
 
         Registro criado = service.criar(registro).orElseThrow();
@@ -273,6 +292,34 @@ class RegistroServiceTest {
     void naoDeveCriarRegistroComumSemMateriaEAssunto() {
         assertThat(service.criar(new Registro())).isEmpty();
         verifyNoInteractions(registroRepository);
+    }
+
+    @Test
+    void deveCriarRegistroDeTrabalhoSemMateriaOuAssunto() {
+        Categoria trabalho = new Categoria();
+        trabalho.setId(4L);
+        trabalho.setNome("TRABALHO");
+        TipoRegistro atividade = new TipoRegistro();
+        atividade.setId(7L);
+        atividade.setCodigo("ATIVIDADE");
+        atividade.setNome("Atividade");
+        atividade.setAtivo(true);
+
+        Registro registro = new Registro();
+        registro.setCategoria(trabalho);
+        registro.setTipoRegistro(atividade);
+
+        when(categoriaService.resolver(4L)).thenReturn(Optional.of(trabalho));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(7L))
+                .thenReturn(Optional.of(atividade));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getCategoria()).isSameAs(trabalho);
+        assertThat(criado.getMateria()).isNull();
+        assertThat(criado.getAssunto()).isNull();
+        assertThat(criado.getTipoRegistro()).isSameAs(atividade);
     }
 
     private Ciclo ciclo(Long id) {

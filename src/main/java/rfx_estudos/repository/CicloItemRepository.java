@@ -29,6 +29,8 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
 
     boolean existsByCicloIdAndMateriaId(Long cicloId, Long materiaId);
 
+    boolean existsByCicloId(Long cicloId);
+
     boolean existsByCicloIdAndPlanejamentoGrupoMateriaId(Long cicloId, Long grupoId);
 
     List<CicloItem> findByRegistroConclusaoId(Long registroId);
@@ -44,6 +46,7 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
               LEFT JOIN planejamentos p
                 ON p.id = pg.planejamento_fk
              WHERE c.ativo = TRUE
+               AND c.categoria_fk = :categoriaId
                AND ci.ativo = TRUE
                AND (ci.materia_fk IS NOT NULL OR p.ativo = TRUE)
                AND ci.concluido_em IS NULL
@@ -59,7 +62,8 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
             """, nativeQuery = true)
     List<CicloItem> buscarPendentesDoRegistro(
             @Param("materiaId") Long materiaId,
-            @Param("planejamentoId") Long planejamentoId);
+            @Param("planejamentoId") Long planejamentoId,
+            @Param("categoriaId") Long categoriaId);
 
     @Modifying
     @Query(value = "UPDATE ciclo_itens SET ordem = -ordem WHERE ciclo_fk = :cicloId", nativeQuery = true)

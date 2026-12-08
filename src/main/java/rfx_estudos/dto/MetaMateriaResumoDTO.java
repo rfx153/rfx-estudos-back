@@ -2,6 +2,8 @@ package rfx_estudos.dto;
 
 public record MetaMateriaResumoDTO(
         Long id,
+        Long categoriaId,
+        String categoriaNome,
         Long materiaId,
         String materiaNome,
         Integer metaSemanalMinutos,

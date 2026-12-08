@@ -81,4 +81,6 @@ public interface PlanejamentoMateriaRepository extends JpaRepository<Planejament
             @Param("tipoRegistroId") Long tipoRegistroId);
 
     boolean existsByPlanejamentoGrupoMateriaId(Long planejamentoGrupoMateriaId);
+
+    boolean existsByPlanejamentoId(Long planejamentoId);
 }

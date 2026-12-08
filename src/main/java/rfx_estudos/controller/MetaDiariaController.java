@@ -35,9 +35,10 @@ public class MetaDiariaController {
     @GetMapping("/resumo")
     public ResponseEntity<List<MetaDiariaResumoDTO>> resumir(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) Long categoriaId) {
         try {
-            return ResponseEntity.ok(metaDiariaService.resumir(inicio, fim));
+            return ResponseEntity.ok(metaDiariaService.resumir(inicio, fim, categoriaId));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         }

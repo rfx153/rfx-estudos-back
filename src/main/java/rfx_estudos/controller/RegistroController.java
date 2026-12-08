@@ -36,21 +36,29 @@ public class RegistroController {
 
     // Rota: http://localhost:8080/api/registros (Listar histórico completo ordenado por data)
     @GetMapping
-    public List<Registro> listarHistorico() {
-        return registroRepository.findAllByOrderByDataEstudoDesc();
+    public List<Registro> listarHistorico(
+            @RequestParam(required = false) Long categoriaId) {
+        return categoriaId == null
+                ? registroRepository.findAllByOrderByDataEstudoDesc()
+                : registroRepository.findByCategoriaIdOrderByDataEstudoDesc(categoriaId);
     }
 
     @GetMapping("/hoje")
-    public List<Registro> listarRegistrosDeHoje() {
+    public List<Registro> listarRegistrosDeHoje(
+            @RequestParam(required = false) Long categoriaId) {
          LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
 
-    return registroRepository
-        .findByDataEstudoOrderByDataEstudoDesc(hoje);
+        return categoriaId == null
+                ? registroRepository.findByDataEstudoOrderByDataEstudoDesc(hoje)
+                : registroRepository.findByCategoriaIdAndDataEstudoOrderByDataEstudoDesc(
+                        categoriaId, hoje);
     }
 
     @GetMapping("/total")
-    public long contarRegistros() {
-        return registroRepository.count();
+    public long contarRegistros(@RequestParam(required = false) Long categoriaId) {
+        return categoriaId == null
+                ? registroRepository.count()
+                : registroRepository.countByCategoriaId(categoriaId);
     }
 
     @GetMapping("/recentes")
@@ -61,7 +69,8 @@ public class RegistroController {
             @RequestParam(required = false) Long materiaId,
             @RequestParam(required = false) Long assuntoId,
             @RequestParam(required = false) Long materialId,
-            @RequestParam(required = false) Long tipoRegistroId
+            @RequestParam(required = false) Long tipoRegistroId,
+            @RequestParam(required = false) Long categoriaId
     ) {
         int tamanhoSolicitado = size != null ? size : limite;
         int tamanhoSeguro = Math.min(Math.max(tamanhoSolicitado, 1), 50);
@@ -77,6 +86,7 @@ public class RegistroController {
                 assuntoId,
                 materialId,
                 tipoRegistroId,
+                categoriaId,
                 pagina);
     }
 

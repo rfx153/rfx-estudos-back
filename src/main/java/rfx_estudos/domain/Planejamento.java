@@ -12,6 +12,10 @@ public class Planejamento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "categoria_fk", nullable = false)
+    private Categoria categoria;
+
     @Column(nullable = false, length = 150)
     private String nome;
 
@@ -32,6 +36,9 @@ public class Planejamento {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

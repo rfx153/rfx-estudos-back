@@ -20,7 +20,15 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
     // Busca todo o seu histórico ordenado pela data mais recente
     List<Registro> findAllByOrderByDataEstudoDesc();
 
+    List<Registro> findByCategoriaIdOrderByDataEstudoDesc(Long categoriaId);
+
     List<Registro> findByDataEstudoOrderByDataEstudoDesc(LocalDate dataEstudo);
+
+    List<Registro> findByCategoriaIdAndDataEstudoOrderByDataEstudoDesc(
+            Long categoriaId,
+            LocalDate dataEstudo);
+
+    long countByCategoriaId(Long categoriaId);
 
     List<Registro> findByOrderByDataEstudoDesc(Pageable pageable);
 
@@ -28,6 +36,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
 
     @EntityGraph(attributePaths = {
             "materia",
+            "categoria",
             "assunto",
             "material",
             "material.tipoMaterial",
@@ -45,6 +54,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
 
     @EntityGraph(attributePaths = {
             "materia",
+            "categoria",
             "assunto",
             "material",
             "material.tipoMaterial",
@@ -62,6 +72,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
 
     @EntityGraph(attributePaths = {
             "materia",
+            "categoria",
             "assunto",
             "material",
             "material.tipoMaterial",
@@ -81,12 +92,14 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
               and (:assuntoId is null or r.assunto.id = :assuntoId)
               and (:materialId is null or r.material.id = :materialId)
               and (:tipoRegistroId is null or r.tipoRegistro.id = :tipoRegistroId)
+              and (:categoriaId is null or r.categoria.id = :categoriaId)
             """)
     Page<Registro> buscarHistoricoFiltrado(
             @Param("materiaId") Long materiaId,
             @Param("assuntoId") Long assuntoId,
             @Param("materialId") Long materialId,
             @Param("tipoRegistroId") Long tipoRegistroId,
+            @Param("categoriaId") Long categoriaId,
             Pageable pageable);
 
     Optional<Registro> findFirstByPlanejamentoEtapaIdAndConcluidoTrueOrderByDataEstudoDescIdDesc(

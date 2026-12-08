@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import rfx_estudos.domain.MetaDiaria;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.dto.MetaDiariaDTO;
 import rfx_estudos.dto.MetaDiariaResumoDTO;
 import rfx_estudos.repository.MetaDiariaRepository;
@@ -16,20 +17,29 @@ import rfx_estudos.repository.MetaDiariaRepository;
 public class MetaDiariaService {
 
     private final MetaDiariaRepository metaDiariaRepository;
+    private final CategoriaService categoriaService;
 
-    public MetaDiariaService(MetaDiariaRepository metaDiariaRepository) {
+    public MetaDiariaService(
+            MetaDiariaRepository metaDiariaRepository,
+            CategoriaService categoriaService) {
         this.metaDiariaRepository = metaDiariaRepository;
+        this.categoriaService = categoriaService;
     }
 
     @Transactional(readOnly = true)
-    public List<MetaDiariaResumoDTO> resumir(LocalDate inicio, LocalDate fim) {
+    public List<MetaDiariaResumoDTO> resumir(
+            LocalDate inicio,
+            LocalDate fim,
+            Long categoriaId) {
         if (inicio == null || fim == null || inicio.isAfter(fim)) {
             throw new IllegalArgumentException("O período informado é inválido");
         }
 
-        return metaDiariaRepository.resumirPorPeriodo(inicio, fim).stream()
+        return metaDiariaRepository.resumirPorPeriodo(inicio, fim, categoriaId).stream()
                 .map(meta -> new MetaDiariaResumoDTO(
                         meta.getId(),
+                        meta.getCategoriaId(),
+                        meta.getCategoriaNome(),
                         meta.getData(),
                         meta.getMetaMinutos(),
                         meta.getTempoRealizadoMinutos()))
@@ -38,12 +48,17 @@ public class MetaDiariaService {
 
     @Transactional
     public Optional<MetaDiaria> criar(MetaDiariaDTO dados) {
-        if (!dadosValidos(dados) || metaDiariaRepository.findByData(dados.getData()).isPresent()) {
+        if (!dadosValidos(dados)) {
             return Optional.empty();
         }
 
+        Optional<Categoria> categoria = categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty() || metaDiariaRepository
+                .findByCategoriaIdAndData(categoria.get().getId(), dados.getData())
+                .isPresent()) return Optional.empty();
+
         MetaDiaria meta = new MetaDiaria();
-        preencher(meta, dados);
+        preencher(meta, categoria.get(), dados);
         return Optional.of(metaDiariaRepository.save(meta));
     }
 
@@ -58,12 +73,18 @@ public class MetaDiariaService {
             return Optional.empty();
         }
 
-        Optional<MetaDiaria> metaDaData = metaDiariaRepository.findByData(dados.getData());
+        Optional<Categoria> categoria = dados.getCategoriaId() == null
+                ? Optional.of(meta.get().getCategoria())
+                : categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty()) return Optional.empty();
+
+        Optional<MetaDiaria> metaDaData = metaDiariaRepository
+                .findByCategoriaIdAndData(categoria.get().getId(), dados.getData());
         if (metaDaData.isPresent() && !metaDaData.get().getId().equals(id)) {
             return Optional.empty();
         }
 
-        preencher(meta.get(), dados);
+        preencher(meta.get(), categoria.get(), dados);
         return Optional.of(metaDiariaRepository.save(meta.get()));
     }
 
@@ -84,7 +105,8 @@ public class MetaDiariaService {
                 && dados.getMetaMinutos() > 0;
     }
 
-    private void preencher(MetaDiaria meta, MetaDiariaDTO dados) {
+    private void preencher(MetaDiaria meta, Categoria categoria, MetaDiariaDTO dados) {
+        meta.setCategoria(categoria);
         meta.setData(dados.getData());
         meta.setMetaMinutos(dados.getMetaMinutos());
     }

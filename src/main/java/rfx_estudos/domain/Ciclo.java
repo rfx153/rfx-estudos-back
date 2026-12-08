@@ -7,6 +7,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -18,6 +20,10 @@ public class Ciclo {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "categoria_fk", nullable = false)
+    private Categoria categoria;
 
     @Column(nullable = false, length = 150)
     private String nome;
@@ -54,6 +60,9 @@ public class Ciclo {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

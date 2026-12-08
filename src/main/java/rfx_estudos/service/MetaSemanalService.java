@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import rfx_estudos.domain.MetaSemanal;
+import rfx_estudos.domain.Categoria;
 import rfx_estudos.dto.MetaSemanalDTO;
 import rfx_estudos.dto.MetaSemanalResumoDTO;
 import rfx_estudos.repository.MetaSemanalRepository;
@@ -17,20 +18,26 @@ import rfx_estudos.repository.MetaSemanalRepository;
 public class MetaSemanalService {
 
     private final MetaSemanalRepository metaSemanalRepository;
+    private final CategoriaService categoriaService;
 
-    public MetaSemanalService(MetaSemanalRepository metaSemanalRepository) {
+    public MetaSemanalService(
+            MetaSemanalRepository metaSemanalRepository,
+            CategoriaService categoriaService) {
         this.metaSemanalRepository = metaSemanalRepository;
+        this.categoriaService = categoriaService;
     }
 
     @Transactional(readOnly = true)
-    public List<MetaSemanalResumoDTO> resumir(LocalDate inicioSemana) {
+    public List<MetaSemanalResumoDTO> resumir(LocalDate inicioSemana, Long categoriaId) {
         if (!inicioSemanaValido(inicioSemana)) {
             throw new IllegalArgumentException("O início da semana deve ser uma segunda-feira");
         }
 
-        return metaSemanalRepository.resumir(inicioSemana).stream()
+        return metaSemanalRepository.resumir(inicioSemana, categoriaId).stream()
                 .map(meta -> new MetaSemanalResumoDTO(
                         meta.getId(),
+                        meta.getCategoriaId(),
+                        meta.getCategoriaNome(),
                         meta.getInicioSemana(),
                         meta.getMetaMinutos(),
                         meta.getTempoRealizadoMinutos()))
@@ -39,13 +46,18 @@ public class MetaSemanalService {
 
     @Transactional
     public Optional<MetaSemanal> criar(MetaSemanalDTO dados) {
-        if (!dadosValidos(dados)
-                || metaSemanalRepository.findByInicioSemana(dados.getInicioSemana()).isPresent()) {
+        if (!dadosValidos(dados)) {
             return Optional.empty();
         }
 
+        Optional<Categoria> categoria = categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty() || metaSemanalRepository
+                .findByCategoriaIdAndInicioSemana(
+                        categoria.get().getId(), dados.getInicioSemana())
+                .isPresent()) return Optional.empty();
+
         MetaSemanal meta = new MetaSemanal();
-        preencher(meta, dados);
+        preencher(meta, categoria.get(), dados);
         return Optional.of(metaSemanalRepository.save(meta));
     }
 
@@ -60,13 +72,19 @@ public class MetaSemanalService {
             return Optional.empty();
         }
 
+        Optional<Categoria> categoria = dados.getCategoriaId() == null
+                ? Optional.of(meta.get().getCategoria())
+                : categoriaService.resolver(dados.getCategoriaId());
+        if (categoria.isEmpty()) return Optional.empty();
+
         Optional<MetaSemanal> metaDaSemana = metaSemanalRepository
-                .findByInicioSemana(dados.getInicioSemana());
+                .findByCategoriaIdAndInicioSemana(
+                        categoria.get().getId(), dados.getInicioSemana());
         if (metaDaSemana.isPresent() && !metaDaSemana.get().getId().equals(id)) {
             return Optional.empty();
         }
 
-        preencher(meta.get(), dados);
+        preencher(meta.get(), categoria.get(), dados);
         return Optional.of(metaSemanalRepository.save(meta.get()));
     }
 
@@ -91,7 +109,8 @@ public class MetaSemanalService {
         return inicioSemana != null && inicioSemana.getDayOfWeek() == DayOfWeek.MONDAY;
     }
 
-    private void preencher(MetaSemanal meta, MetaSemanalDTO dados) {
+    private void preencher(MetaSemanal meta, Categoria categoria, MetaSemanalDTO dados) {
+        meta.setCategoria(categoria);
         meta.setInicioSemana(dados.getInicioSemana());
         meta.setMetaMinutos(dados.getMetaMinutos());
     }
