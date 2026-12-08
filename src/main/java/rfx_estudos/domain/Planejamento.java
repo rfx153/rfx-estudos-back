@@ -2,6 +2,7 @@ package rfx_estudos.domain;
 
 import java.time.LocalDate;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 @Entity
@@ -15,6 +16,11 @@ public class Planejamento {
     @ManyToOne(optional = false)
     @JoinColumn(name = "categoria_fk", nullable = false)
     private Categoria categoria;
+
+    @JsonIgnoreProperties({"planejamentos", "materias", "materiais"})
+    @ManyToOne
+    @JoinColumn(name = "projeto_orientador_fk")
+    private Projeto projeto;
 
     @Column(nullable = false, length = 150)
     private String nome;
@@ -39,6 +45,9 @@ public class Planejamento {
 
     public Categoria getCategoria() { return categoria; }
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+
+    public Projeto getProjeto() { return projeto; }
+    public void setProjeto(Projeto projeto) { this.projeto = projeto; }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

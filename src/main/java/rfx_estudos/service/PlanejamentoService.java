@@ -42,6 +42,7 @@ import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.repository.TipoRegistroRepository;
+import rfx_estudos.repository.ProjetoRepository;
 
 @Service
 public class PlanejamentoService {
@@ -56,6 +57,7 @@ public class PlanejamentoService {
     private final AssuntoRepository assuntoRepository;
     private final TipoRegistroRepository tipoRegistroRepository;
     private final RegistroRepository registroRepository;
+    private final ProjetoRepository projetoRepository;
     private final CategoriaService categoriaService;
 
     public PlanejamentoService(
@@ -69,6 +71,7 @@ public class PlanejamentoService {
             AssuntoRepository assuntoRepository,
             TipoRegistroRepository tipoRegistroRepository,
             RegistroRepository registroRepository,
+            ProjetoRepository projetoRepository,
             CategoriaService categoriaService) {
         this.planejamentoRepository = planejamentoRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
@@ -80,6 +83,7 @@ public class PlanejamentoService {
         this.assuntoRepository = assuntoRepository;
         this.tipoRegistroRepository = tipoRegistroRepository;
         this.registroRepository = registroRepository;
+        this.projetoRepository = projetoRepository;
         this.categoriaService = categoriaService;
     }
 
@@ -112,13 +116,20 @@ public class PlanejamentoService {
         if (planejamento.getModoAcompanhamento() == null) {
             planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.ASSUNTOS);
         }
-        return planejamentoRepository.save(planejamento);
+        planejamento.setProjeto(resolverProjeto(
+                planejamento.getProjeto(),
+                planejamento.getCategoria().getId(),
+                planejamento.getModoAcompanhamento()));
+        Planejamento criado = planejamentoRepository.save(planejamento);
+        sincronizarProjeto(criado, null);
+        return criado;
     }
 
     @Transactional
     public Optional<Planejamento> atualizar(Long id, Planejamento dados) {
         return planejamentoRepository.findByIdAndAtivoTrue(id)
                 .map(planejamento -> {
+                    var projetoAnterior = planejamento.getProjeto();
                     if (dados.getCategoria() != null) {
                         Long categoriaId = dados.getCategoria().getId();
                         var categoria = categoriaService.resolver(categoriaId)
@@ -126,20 +137,61 @@ public class PlanejamentoService {
                         boolean alterouCategoria = !planejamento.getCategoria().getId()
                                 .equals(categoria.getId());
                         if (alterouCategoria
-                                && planejamentoMateriaRepository.existsByPlanejamentoId(id)) {
+                                && (planejamentoMateriaRepository.existsByPlanejamentoId(id)
+                                        || projetoRepository.existsByPlanejamentosId(id))) {
                             throw new PlanejamentoConflitoException(
-                                    "Não é possível alterar a categoria de um planejamento com matérias");
+                                    "Não é possível alterar a categoria de um planejamento com matérias ou projetos vinculados");
                         }
                         planejamento.setCategoria(categoria);
                     }
                     planejamento.setNome(dados.getNome());
                     planejamento.setDescricao(dados.getDescricao());
                     planejamento.setDataFimPrevista(dados.getDataFimPrevista());
-                    if (dados.getModoAcompanhamento() != null) {
-                        planejamento.setModoAcompanhamento(dados.getModoAcompanhamento());
-                    }
-                    return planejamentoRepository.save(planejamento);
+                    PlanejamentoModoAcompanhamento modo = dados.getModoAcompanhamento() == null
+                            ? planejamento.getModoAcompanhamento()
+                            : dados.getModoAcompanhamento();
+                    planejamento.setModoAcompanhamento(modo);
+                    planejamento.setProjeto(resolverProjeto(
+                            dados.getProjeto(), planejamento.getCategoria().getId(), modo));
+                    Planejamento atualizado = planejamentoRepository.save(planejamento);
+                    sincronizarProjeto(atualizado, projetoAnterior);
+                    return atualizado;
                 });
+    }
+
+    private rfx_estudos.domain.Projeto resolverProjeto(
+            rfx_estudos.domain.Projeto informado,
+            Long categoriaId,
+            PlanejamentoModoAcompanhamento modo) {
+        if (modo != PlanejamentoModoAcompanhamento.PROJETO) return null;
+        if (informado == null) {
+            throw new IllegalArgumentException(
+                    "Escolha um projeto para o acompanhamento por projeto");
+        }
+        if (informado.getId() == null) {
+            throw new IllegalArgumentException("Projeto inválido");
+        }
+        return projetoRepository.findById(informado.getId())
+                .filter(projeto -> projeto.getCategoria().getId().equals(categoriaId))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "O projeto precisa pertencer à categoria do planejamento"));
+    }
+
+    private void sincronizarProjeto(
+            Planejamento planejamento,
+            rfx_estudos.domain.Projeto projetoAnterior) {
+        var projetoAtual = planejamento.getProjeto();
+        if (projetoAnterior != null
+                && (projetoAtual == null || !projetoAnterior.getId().equals(projetoAtual.getId()))) {
+            projetoAnterior.getPlanejamentos().removeIf(item -> item.getId().equals(planejamento.getId()));
+            projetoRepository.save(projetoAnterior);
+        }
+        if (projetoAtual != null
+                && projetoAtual.getPlanejamentos().stream()
+                        .noneMatch(item -> item.getId().equals(planejamento.getId()))) {
+            projetoAtual.getPlanejamentos().add(planejamento);
+            projetoRepository.save(projetoAtual);
+        }
     }
 
     @Transactional

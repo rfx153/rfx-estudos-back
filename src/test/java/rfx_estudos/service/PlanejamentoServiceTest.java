@@ -1,6 +1,7 @@
 package rfx_estudos.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.Projeto;
 import rfx_estudos.dto.PlanejamentoDestinoRegistroLinhaDTO;
 import rfx_estudos.repository.AssuntoRepository;
 import rfx_estudos.repository.MateriaRepository;
@@ -31,6 +33,7 @@ import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.repository.TipoRegistroRepository;
+import rfx_estudos.repository.ProjetoRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PlanejamentoServiceTest {
@@ -45,6 +48,7 @@ class PlanejamentoServiceTest {
     @Mock private AssuntoRepository assuntoRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
     @Mock private RegistroRepository registroRepository;
+    @Mock private ProjetoRepository projetoRepository;
     @Mock private CategoriaService categoriaService;
     @Mock private PlanejamentoDestinoRegistroLinhaDTO linha;
 
@@ -124,5 +128,42 @@ class PlanejamentoServiceTest {
         assertThat(planejamento.getAtivo()).isTrue();
         assertThat(planejamento.getModoAcompanhamento())
                 .isEqualTo(PlanejamentoModoAcompanhamento.ASSUNTOS);
+    }
+
+    @Test
+    void deveCriarPlanejamentoOrientadoAoProjetoDaMesmaCategoria() {
+        Categoria concurso = new Categoria();
+        concurso.setId(1L);
+        concurso.setNome("CONCURSO");
+        Projeto projeto = new Projeto();
+        projeto.setId(20L);
+        projeto.setCategoria(concurso);
+        Projeto referencia = new Projeto();
+        referencia.setId(20L);
+        Planejamento planejamento = new Planejamento();
+        planejamento.setProjeto(referencia);
+        planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.PROJETO);
+
+        when(projetoRepository.findById(20L)).thenReturn(Optional.of(projeto));
+        when(planejamentoRepository.save(planejamento)).thenAnswer(invocacao -> {
+            planejamento.setId(30L);
+            return planejamento;
+        });
+
+        Planejamento criado = service.criar(planejamento);
+
+        assertThat(criado.getProjeto()).isSameAs(projeto);
+        assertThat(projeto.getPlanejamentos()).contains(criado);
+        verify(projetoRepository).save(projeto);
+    }
+
+    @Test
+    void deveExigirProjetoNoAcompanhamentoPorProjeto() {
+        Planejamento planejamento = new Planejamento();
+        planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.PROJETO);
+
+        assertThatThrownBy(() -> service.criar(planejamento))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Escolha um projeto");
     }
 }

@@ -37,6 +37,14 @@ public class Registro {
     private Planejamento planejamento;
 
     @ManyToOne
+    @JoinColumn(name = "projeto_fk")
+    private Projeto projeto;
+
+    @ManyToOne
+    @JoinColumn(name = "projeto_etapa_fk")
+    private ProjetoEtapa projetoEtapa;
+
+    @ManyToOne
     @JoinColumn(name = "tipo_registro_fk")
     private TipoRegistro tipoRegistro;
 
@@ -46,6 +54,14 @@ public class Registro {
     @ManyToOne
     @JoinColumn(name = "planejamento_etapa_fk")
     private PlanejamentoItemEtapa planejamentoEtapa;
+
+    @ManyToOne
+    @JoinColumn(name = "planejamento_projeto_etapa_fk")
+    private PlanejamentoEtapa planejamentoProjetoEtapa;
+
+    @ManyToOne
+    @JoinColumn(name = "planejamento_tarefa_fk")
+    private PlanejamentoTarefa planejamentoTarefa;
 
     @ManyToOne
     @JoinColumn(name = "planejamento_materia_fk")
@@ -102,6 +118,12 @@ public class Registro {
     public Planejamento getPlanejamento() { return planejamento; }
     public void setPlanejamento(Planejamento planejamento) { this.planejamento = planejamento; }
 
+    public Projeto getProjeto() { return projeto; }
+    public void setProjeto(Projeto projeto) { this.projeto = projeto; }
+
+    public ProjetoEtapa getProjetoEtapa() { return projetoEtapa; }
+    public void setProjetoEtapa(ProjetoEtapa projetoEtapa) { this.projetoEtapa = projetoEtapa; }
+
     public TipoRegistro getTipoRegistro() { return tipoRegistro; }
     public void setTipoRegistro(TipoRegistro tipoRegistro) { this.tipoRegistro = tipoRegistro; }
 
@@ -111,6 +133,16 @@ public class Registro {
     public PlanejamentoItemEtapa getPlanejamentoEtapa() { return planejamentoEtapa; }
     public void setPlanejamentoEtapa(PlanejamentoItemEtapa planejamentoEtapa) {
         this.planejamentoEtapa = planejamentoEtapa;
+    }
+
+    public PlanejamentoEtapa getPlanejamentoProjetoEtapa() { return planejamentoProjetoEtapa; }
+    public void setPlanejamentoProjetoEtapa(PlanejamentoEtapa planejamentoProjetoEtapa) {
+        this.planejamentoProjetoEtapa = planejamentoProjetoEtapa;
+    }
+
+    public PlanejamentoTarefa getPlanejamentoTarefa() { return planejamentoTarefa; }
+    public void setPlanejamentoTarefa(PlanejamentoTarefa planejamentoTarefa) {
+        this.planejamentoTarefa = planejamentoTarefa;
     }
 
     public PlanejamentoMateria getPlanejamentoMateria() { return planejamentoMateria; }

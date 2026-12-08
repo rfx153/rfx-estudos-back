@@ -28,9 +28,15 @@ import rfx_estudos.domain.Assunto;
 import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.domain.PlanejamentoMateria;
+import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.PlanejamentoEtapa;
+import rfx_estudos.domain.PlanejamentoTarefa;
 import rfx_estudos.domain.QuestaoDiscursiva;
 import rfx_estudos.domain.Registro;
 import rfx_estudos.domain.RegistroDiscursiva;
+import rfx_estudos.domain.Projeto;
+import rfx_estudos.domain.ProjetoEtapa;
+import rfx_estudos.domain.ProjetoEtapaHistorico;
 import rfx_estudos.domain.TipoDiscursiva;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
@@ -40,10 +46,15 @@ import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
+import rfx_estudos.repository.PlanejamentoEtapaRepository;
+import rfx_estudos.repository.PlanejamentoTarefaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.repository.QuestaoDiscursivaRepository;
 import rfx_estudos.repository.TipoRegistroRepository;
+import rfx_estudos.repository.ProjetoRepository;
+import rfx_estudos.repository.ProjetoEtapaRepository;
+import rfx_estudos.repository.ProjetoEtapaHistoricoRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroServiceTest {
@@ -60,6 +71,12 @@ class RegistroServiceTest {
     @Mock private QuestaoDiscursivaRepository questaoDiscursivaRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
     @Mock private CategoriaService categoriaService;
+    @Mock private ProjetoRepository projetoRepository;
+    @Mock private ProjetoEtapaRepository projetoEtapaRepository;
+    @Mock private ProjetoEtapaHistoricoRepository projetoEtapaHistoricoRepository;
+    @Mock private PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository;
+    @Mock private PlanejamentoTarefaRepository planejamentoTarefaRepository;
+    @Mock private PlanejamentoProjetoService planejamentoProjetoService;
 
     @InjectMocks private RegistroService service;
 
@@ -320,6 +337,120 @@ class RegistroServiceTest {
         assertThat(criado.getMateria()).isNull();
         assertThat(criado.getAssunto()).isNull();
         assertThat(criado.getTipoRegistro()).isSameAs(atividade);
+    }
+
+    @Test
+    void deveVincularRegistroAoProjetoEConcluirEtapaSelecionada() {
+        Categoria trabalho = new Categoria();
+        trabalho.setId(4L);
+        trabalho.setNome("TRABALHO");
+        TipoRegistro atividade = new TipoRegistro();
+        atividade.setId(7L);
+        atividade.setCodigo("ATIVIDADE");
+        atividade.setNome("Atividade");
+        atividade.setAtivo(true);
+
+        Projeto projeto = new Projeto();
+        projeto.setId(30L);
+        projeto.setCategoria(trabalho);
+        ProjetoEtapa etapa = new ProjetoEtapa();
+        etapa.setId(40L);
+        etapa.setProjeto(projeto);
+        etapa.setNome("Entregar protótipo");
+        etapa.setStatus("NAO_INICIADA");
+
+        Projeto referenciaProjeto = new Projeto();
+        referenciaProjeto.setId(30L);
+        ProjetoEtapa referenciaEtapa = new ProjetoEtapa();
+        referenciaEtapa.setId(40L);
+        Registro registro = new Registro();
+        registro.setCategoria(trabalho);
+        registro.setTipoRegistro(atividade);
+        registro.setProjeto(referenciaProjeto);
+        registro.setProjetoEtapa(referenciaEtapa);
+        registro.setConcluido(true);
+
+        when(categoriaService.resolver(4L)).thenReturn(Optional.of(trabalho));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(7L))
+                .thenReturn(Optional.of(atividade));
+        when(projetoRepository.findById(30L)).thenReturn(Optional.of(projeto));
+        when(projetoEtapaRepository.findByIdAndProjetoId(40L, 30L))
+                .thenReturn(Optional.of(etapa));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getProjeto()).isSameAs(projeto);
+        assertThat(criado.getProjetoEtapa()).isSameAs(etapa);
+        assertThat(etapa.getStatus()).isEqualTo("CONCLUIDA");
+        assertThat(etapa.getConcluidaEm()).isNotNull();
+        verify(projetoEtapaRepository).save(etapa);
+        ArgumentCaptor<ProjetoEtapaHistorico> historico =
+                ArgumentCaptor.forClass(ProjetoEtapaHistorico.class);
+        verify(projetoEtapaHistoricoRepository).save(historico.capture());
+        assertThat(historico.getValue().getProjeto()).isSameAs(projeto);
+        assertThat(historico.getValue().getEtapaNome()).isEqualTo("Entregar protótipo");
+    }
+
+    @Test
+    void deveRegistrarTarefaDoPlanejamentoEConcluiLaQuandoSolicitado() {
+        Categoria concurso = new Categoria();
+        concurso.setId(1L);
+        concurso.setNome("CONCURSO");
+        Projeto projeto = new Projeto();
+        projeto.setId(30L);
+        projeto.setCategoria(concurso);
+        Planejamento planejamento = new Planejamento();
+        planejamento.setId(10L);
+        planejamento.setAtivo(true);
+        planejamento.setCategoria(concurso);
+        planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.PROJETO);
+        planejamento.setProjeto(projeto);
+        PlanejamentoEtapa etapa = new PlanejamentoEtapa();
+        etapa.setId(20L);
+        etapa.setPlanejamento(planejamento);
+        PlanejamentoTarefa tarefa = new PlanejamentoTarefa();
+        tarefa.setId(21L);
+        tarefa.setEtapa(etapa);
+        tarefa.setTitulo("Implementar autenticação");
+        TipoRegistro tipo = new TipoRegistro();
+        tipo.setId(9L);
+        tipo.setNome("Tarefa de projeto");
+        tipo.setCodigo("TAREFA_PROJETO");
+        tipo.setAtivo(true);
+
+        Registro registro = new Registro();
+        registro.setCategoria(concurso);
+        registro.setTipoRegistro(tipo);
+        Planejamento planejamentoInformado = new Planejamento();
+        planejamentoInformado.setId(10L);
+        registro.setPlanejamento(planejamentoInformado);
+        PlanejamentoEtapa etapaInformada = new PlanejamentoEtapa();
+        etapaInformada.setId(20L);
+        registro.setPlanejamentoProjetoEtapa(etapaInformada);
+        PlanejamentoTarefa tarefaInformada = new PlanejamentoTarefa();
+        tarefaInformada.setId(21L);
+        registro.setPlanejamentoTarefa(tarefaInformada);
+        registro.setConcluido(true);
+
+        when(categoriaService.resolver(1L)).thenReturn(Optional.of(concurso));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(9L)).thenReturn(Optional.of(tipo));
+        when(planejamentoRepository.findByIdAndAtivoTrue(10L)).thenReturn(Optional.of(planejamento));
+        when(planejamentoProjetoEtapaRepository.findByIdAndPlanejamentoId(20L, 10L))
+                .thenReturn(Optional.of(etapa));
+        when(planejamentoTarefaRepository.findByIdAndEtapaId(21L, 20L))
+                .thenReturn(Optional.of(tarefa));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getPlanejamento()).isSameAs(planejamento);
+        assertThat(criado.getProjeto()).isSameAs(projeto);
+        assertThat(criado.getPlanejamentoProjetoEtapa()).isSameAs(etapa);
+        assertThat(criado.getPlanejamentoTarefa()).isSameAs(tarefa);
+        assertThat(criado.getMateria()).isNull();
+        assertThat(criado.getAssunto()).isNull();
+        verify(planejamentoProjetoService).concluirTarefaPorRegistro(10L, 20L, 21L);
     }
 
     private Ciclo ciclo(Long id) {

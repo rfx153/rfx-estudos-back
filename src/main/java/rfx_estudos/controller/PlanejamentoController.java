@@ -34,8 +34,12 @@ import rfx_estudos.dto.PlanejamentoGrupoMateriaDTO;
 import rfx_estudos.dto.PlanejamentoItemEtapaDTO;
 import rfx_estudos.dto.PlanejamentoMateriaDTO;
 import rfx_estudos.dto.PlanejamentoReordenacaoDTO;
+import rfx_estudos.dto.PlanejamentoEtapaProjetoDTO;
+import rfx_estudos.dto.PlanejamentoEtapaProjetoRequestDTO;
+import rfx_estudos.dto.PlanejamentoTarefaRequestDTO;
 import rfx_estudos.service.PlanejamentoService;
 import rfx_estudos.service.PlanejamentoConflitoException;
+import rfx_estudos.service.PlanejamentoProjetoService;
 
 @RestController
 @RequestMapping("/api/planejamentos")
@@ -43,9 +47,13 @@ import rfx_estudos.service.PlanejamentoConflitoException;
 public class PlanejamentoController {
 
     private final PlanejamentoService planejamentoService;
+    private final PlanejamentoProjetoService planejamentoProjetoService;
 
-    public PlanejamentoController(PlanejamentoService planejamentoService) {
+    public PlanejamentoController(
+            PlanejamentoService planejamentoService,
+            PlanejamentoProjetoService planejamentoProjetoService) {
         this.planejamentoService = planejamentoService;
+        this.planejamentoProjetoService = planejamentoProjetoService;
     }
 
     @GetMapping
@@ -87,6 +95,75 @@ public class PlanejamentoController {
         }
 
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{planejamentoId}/etapas-projeto")
+    public ResponseEntity<List<PlanejamentoEtapaProjetoDTO>> listarEtapasProjeto(
+            @PathVariable Long planejamentoId) {
+        return planejamentoProjetoService.listar(planejamentoId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{planejamentoId}/etapas-projeto")
+    public ResponseEntity<PlanejamentoEtapaProjetoDTO> adicionarEtapaProjeto(
+            @PathVariable Long planejamentoId,
+            @RequestBody PlanejamentoEtapaProjetoRequestDTO dados) {
+        return planejamentoProjetoService.adicionarEtapa(planejamentoId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{planejamentoId}/etapas-projeto/{etapaId}")
+    public ResponseEntity<PlanejamentoEtapaProjetoDTO> atualizarEtapaProjeto(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long etapaId,
+            @RequestBody PlanejamentoEtapaProjetoRequestDTO dados) {
+        return planejamentoProjetoService.atualizarEtapa(planejamentoId, etapaId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{planejamentoId}/etapas-projeto/{etapaId}")
+    public ResponseEntity<Void> excluirEtapaProjeto(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long etapaId) {
+        return planejamentoProjetoService.excluirEtapa(planejamentoId, etapaId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/{planejamentoId}/etapas-projeto/{etapaId}/tarefas")
+    public ResponseEntity<PlanejamentoEtapaProjetoDTO> adicionarTarefaProjeto(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long etapaId,
+            @RequestBody PlanejamentoTarefaRequestDTO dados) {
+        return planejamentoProjetoService.adicionarTarefa(planejamentoId, etapaId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{planejamentoId}/etapas-projeto/{etapaId}/tarefas/{tarefaId}")
+    public ResponseEntity<PlanejamentoEtapaProjetoDTO> atualizarTarefaProjeto(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long etapaId,
+            @PathVariable Long tarefaId,
+            @RequestBody PlanejamentoTarefaRequestDTO dados) {
+        return planejamentoProjetoService.atualizarTarefa(
+                        planejamentoId, etapaId, tarefaId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{planejamentoId}/etapas-projeto/{etapaId}/tarefas/{tarefaId}")
+    public ResponseEntity<PlanejamentoEtapaProjetoDTO> excluirTarefaProjeto(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long etapaId,
+            @PathVariable Long tarefaId) {
+        return planejamentoProjetoService.excluirTarefa(
+                        planejamentoId, etapaId, tarefaId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{planejamentoId}/grupos-materias")

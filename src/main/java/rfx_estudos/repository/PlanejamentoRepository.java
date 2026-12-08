@@ -21,4 +21,6 @@ public interface PlanejamentoRepository extends JpaRepository<Planejamento, Long
     boolean existsByIdAndAtivoTrue(Long id);
 
     boolean existsByIdAndAtivoTrueAndCategoriaId(Long id, Long categoriaId);
+
+    boolean existsByProjetoId(Long projetoId);
 }

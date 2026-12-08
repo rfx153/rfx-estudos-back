@@ -1,0 +1,39 @@
+package rfx_estudos.domain;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "planejamento_etapas")
+public class PlanejamentoEtapa {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @JsonIgnore @ManyToOne(optional = false) @JoinColumn(name = "planejamento_fk", nullable = false)
+    private Planejamento planejamento;
+    @Column(nullable = false, length = 180) private String nome;
+    @Column(columnDefinition = "TEXT") private String descricao;
+    @Column(nullable = false) private Integer ordem;
+    @Column(name = "data_fim") private LocalDate dataFim;
+    @Column(nullable = false, length = 30) private String status = "NAO_INICIADA";
+    @Column(name = "criado_em", nullable = false, updatable = false) private LocalDateTime criadoEm;
+    @PrePersist void aoCriar() { criadoEm = LocalDateTime.now(); }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Planejamento getPlanejamento() { return planejamento; }
+    public void setPlanejamento(Planejamento planejamento) { this.planejamento = planejamento; }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
+    public String getDescricao() { return descricao; }
+    public void setDescricao(String descricao) { this.descricao = descricao; }
+    public Integer getOrdem() { return ordem; }
+    public void setOrdem(Integer ordem) { this.ordem = ordem; }
+    public LocalDate getDataFim() { return dataFim; }
+    public void setDataFim(LocalDate dataFim) { this.dataFim = dataFim; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public LocalDateTime getCriadoEm() { return criadoEm; }
+}

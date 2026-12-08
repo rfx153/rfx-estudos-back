@@ -16,6 +16,12 @@ import java.util.Optional;
 
 @Repository
 public interface RegistroRepository extends JpaRepository<Registro, Long> {
+    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
+    List<Registro> findByProjetoIdOrderByDataEstudoDescIdDesc(Long projetoId);
+
+    boolean existsByProjetoId(Long projetoId);
+
+    boolean existsByProjetoIdAndPlanejamentoId(Long projetoId, Long planejamentoId);
     
     // Busca todo o seu histórico ordenado pela data mais recente
     List<Registro> findAllByOrderByDataEstudoDesc();
@@ -41,8 +47,12 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "material",
             "material.tipoMaterial",
             "planejamento",
+            "projeto",
+            "projetoEtapa",
             "tipoRegistro",
             "planejamentoEtapa",
+            "planejamentoProjetoEtapa",
+            "planejamentoTarefa",
             "planejamentoMateria",
             "planejamentoGrupoAssuntoItem",
             "discursiva",
@@ -59,8 +69,12 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "material",
             "material.tipoMaterial",
             "planejamento",
+            "projeto",
+            "projetoEtapa",
             "tipoRegistro",
             "planejamentoEtapa",
+            "planejamentoProjetoEtapa",
+            "planejamentoTarefa",
             "planejamentoMateria",
             "planejamentoGrupoAssuntoItem",
             "discursiva",
@@ -77,8 +91,12 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "material",
             "material.tipoMaterial",
             "planejamento",
+            "projeto",
+            "projetoEtapa",
             "tipoRegistro",
             "planejamentoEtapa",
+            "planejamentoProjetoEtapa",
+            "planejamentoTarefa",
             "planejamentoMateria",
             "planejamentoGrupoAssuntoItem",
             "discursiva",
