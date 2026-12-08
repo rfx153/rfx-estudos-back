@@ -38,6 +38,8 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
                 SELECT 1 FROM metas_materias WHERE categoria_fk = :categoriaId
                 UNION ALL
                 SELECT 1 FROM metas_mensais WHERE categoria_fk = :categoriaId
+                UNION ALL
+                SELECT 1 FROM tarefas_diarias WHERE categoria_fk = :categoriaId
             )
             """, nativeQuery = true)
     boolean categoriaEmUso(@Param("categoriaId") Long categoriaId);

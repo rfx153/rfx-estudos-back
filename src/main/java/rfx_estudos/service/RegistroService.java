@@ -67,6 +67,7 @@ public class RegistroService {
     private final PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository;
     private final PlanejamentoTarefaRepository planejamentoTarefaRepository;
     private final PlanejamentoProjetoService planejamentoProjetoService;
+    private final TarefaDiariaService tarefaDiariaService;
 
     public RegistroService(
             RegistroRepository registroRepository,
@@ -86,7 +87,8 @@ public class RegistroService {
             ProjetoEtapaHistoricoRepository projetoEtapaHistoricoRepository,
             PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository,
             PlanejamentoTarefaRepository planejamentoTarefaRepository,
-            PlanejamentoProjetoService planejamentoProjetoService) {
+            PlanejamentoProjetoService planejamentoProjetoService,
+            TarefaDiariaService tarefaDiariaService) {
         this.registroRepository = registroRepository;
         this.planejamentoItemEtapaRepository = planejamentoItemEtapaRepository;
         this.planejamentoRepository = planejamentoRepository;
@@ -105,6 +107,7 @@ public class RegistroService {
         this.planejamentoProjetoEtapaRepository = planejamentoProjetoEtapaRepository;
         this.planejamentoTarefaRepository = planejamentoTarefaRepository;
         this.planejamentoProjetoService = planejamentoProjetoService;
+        this.tarefaDiariaService = tarefaDiariaService;
     }
 
     @Transactional
@@ -152,6 +155,7 @@ public class RegistroService {
                 criado.getDataEstudo());
         concluirEtapaProjetoSeSolicitado(criado);
         concluirTarefaPlanejamentoSeSolicitado(criado);
+        tarefaDiariaService.concluirPorRegistro(criado);
         return Optional.of(criado);
     }
 
@@ -215,6 +219,7 @@ public class RegistroService {
                 atualizado.getDataEstudo());
         concluirEtapaProjetoSeSolicitado(atualizado);
         concluirTarefaPlanejamentoSeSolicitado(atualizado);
+        tarefaDiariaService.concluirPorRegistro(atualizado);
         return Optional.of(atualizado);
     }
 

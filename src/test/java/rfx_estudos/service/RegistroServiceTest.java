@@ -77,6 +77,7 @@ class RegistroServiceTest {
     @Mock private PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository;
     @Mock private PlanejamentoTarefaRepository planejamentoTarefaRepository;
     @Mock private PlanejamentoProjetoService planejamentoProjetoService;
+    @Mock private TarefaDiariaService tarefaDiariaService;
 
     @InjectMocks private RegistroService service;
 
@@ -111,6 +112,8 @@ class RegistroServiceTest {
                         matematicaOutroCiclo));
 
         service.criar(registro).orElseThrow();
+
+        verify(tarefaDiariaService).concluirPorRegistro(registro);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<CicloItem>> itensSalvos = ArgumentCaptor.forClass(List.class);
