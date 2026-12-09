@@ -63,6 +63,22 @@ class TarefaDiariaRepositoryIntegrationTest {
     }
 
     @Test
+    void deveAceitarTarefaAvulsaComTitulo() {
+        TarefaDiaria tarefa = novaTarefa();
+        tarefa.setTitulo("Academia");
+
+        TarefaDiaria salva = tarefaRepository.saveAndFlush(tarefa);
+        Categoria filtro = criarCategoria("CATEGORIA TESTE FILTRO TAREFA AVULSA");
+
+        assertThat(salva.getId()).isNotNull();
+        assertThat(salva.getTitulo()).isEqualTo("Academia");
+        assertThat(salva.getCategoria()).isNull();
+        assertThat(tarefaRepository.listarPorData(tarefa.getData(), filtro.getId()))
+                .extracting(TarefaDiaria::getId)
+                .contains(salva.getId());
+    }
+
+    @Test
     void naoDeveAceitarTarefaComMaisDeUmaEntidadeRelacionada() {
         Categoria categoria = criarCategoria("CATEGORIA TESTE DOIS DESTINOS");
         Materia materia = new Materia();

@@ -20,8 +20,8 @@ public class TarefaDiaria {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "categoria_fk", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "categoria_fk")
     private Categoria categoria;
 
     @ManyToOne
@@ -39,6 +39,9 @@ public class TarefaDiaria {
     @ManyToOne
     @JoinColumn(name = "planejamento_grupo_materia_fk")
     private PlanejamentoGrupoMateria planejamentoGrupoMateria;
+
+    @Column(length = 180)
+    private String titulo;
 
     @Column(nullable = false)
     private LocalDate data;
@@ -72,6 +75,9 @@ public class TarefaDiaria {
     public void setPlanejamentoGrupoMateria(PlanejamentoGrupoMateria planejamentoGrupoMateria) {
         this.planejamentoGrupoMateria = planejamentoGrupoMateria;
     }
+
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
 
     public LocalDate getData() { return data; }
     public void setData(LocalDate data) { this.data = data; }

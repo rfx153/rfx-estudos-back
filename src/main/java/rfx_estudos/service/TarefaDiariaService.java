@@ -140,9 +140,20 @@ public class TarefaDiariaService {
     }
 
     private Categoria validar(TarefaDiariaRequestDTO dados) {
-        if (dados == null || dados.getCategoriaId() == null || dados.getData() == null
-                || dados.getTipo() == null || dados.getEntidadeId() == null) {
-            throw new IllegalArgumentException("Categoria, data, tipo e entidade são obrigatórios");
+        if (dados == null || dados.getData() == null || dados.getTipo() == null) {
+            throw new IllegalArgumentException("Data e tipo são obrigatórios");
+        }
+        if (dados.getTipo() == TarefaDiariaTipo.AVULSA) {
+            if (normalizarTitulo(dados.getTitulo()) == null) {
+                throw new IllegalArgumentException("O título da tarefa avulsa é obrigatório");
+            }
+            return null;
+        }
+        if (dados.getCategoriaId() == null || dados.getEntidadeId() == null) {
+            if (dados.getCategoriaId() == null) {
+                throw new IllegalArgumentException("A categoria da tarefa é obrigatória");
+            }
+            throw new IllegalArgumentException("A entidade da tarefa é obrigatória");
         }
         return categoriaRepository.findByIdAndAtivoTrue(dados.getCategoriaId())
                 .orElseThrow(() -> new IllegalArgumentException("Categoria não encontrada ou inativa"));
@@ -156,6 +167,7 @@ public class TarefaDiariaService {
         tarefa.setProjeto(null);
         tarefa.setMaterial(null);
         tarefa.setPlanejamentoGrupoMateria(null);
+        tarefa.setTitulo(null);
         switch (dados.getTipo()) {
             case MATERIA -> tarefa.setMateria(resolverMateria(dados.getEntidadeId(), categoria));
             case PROJETO -> tarefa.setProjeto(resolverProjeto(dados.getEntidadeId(), categoria));
@@ -164,7 +176,17 @@ public class TarefaDiariaService {
                     .orElseThrow(() -> new IllegalArgumentException("Material não encontrado ou inativo")));
             case BLOCO_MATERIAS -> tarefa.setPlanejamentoGrupoMateria(
                     resolverGrupoMateria(dados.getEntidadeId(), categoria));
+            case AVULSA -> tarefa.setTitulo(normalizarTitulo(dados.getTitulo()));
         }
+    }
+
+    private String normalizarTitulo(String titulo) {
+        if (titulo == null || titulo.isBlank()) return null;
+        String normalizado = titulo.trim();
+        if (normalizado.length() > 180) {
+            throw new IllegalArgumentException("O título deve ter no máximo 180 caracteres");
+        }
+        return normalizado;
     }
 
     private Materia resolverMateria(Long materiaId, Categoria categoria) {
@@ -225,18 +247,22 @@ public class TarefaDiariaService {
             tipo = TarefaDiariaTipo.MATERIAL;
             entidadeId = tarefa.getMaterial().getId();
             nome = tarefa.getMaterial().getNome();
-        } else {
+        } else if (tarefa.getPlanejamentoGrupoMateria() != null) {
             tipo = TarefaDiariaTipo.BLOCO_MATERIAS;
             entidadeId = tarefa.getPlanejamentoGrupoMateria().getId();
             nome = tarefa.getPlanejamentoGrupoMateria().getNome();
             contexto = tarefa.getPlanejamentoGrupoMateria().getPlanejamento().getNome();
+        } else {
+            tipo = TarefaDiariaTipo.AVULSA;
+            entidadeId = null;
+            nome = tarefa.getTitulo();
         }
         Categoria categoria = tarefa.getCategoria();
         return new TarefaDiariaDTO(
                 tarefa.getId(), tarefa.getData(), tarefa.getHorarioPrevisto(),
                 tarefa.getConcluida(),
                 tipo, entidadeId, nome, contexto,
-                new TarefaDiariaCategoriaDTO(
+                categoria == null ? null : new TarefaDiariaCategoriaDTO(
                         categoria.getId(), categoria.getNome(), categoria.getCor()));
     }
 }

@@ -75,6 +75,31 @@ class TarefaDiariaServiceTest {
     }
 
     @Test
+    void deveCriarTarefaAvulsaComTituloLivre() {
+        TarefaDiariaRequestDTO dados = dados(TarefaDiariaTipo.AVULSA, null);
+        dados.setCategoriaId(null);
+        dados.setTitulo("  Lavar roupa  ");
+        when(tarefaRepository.save(any(TarefaDiaria.class)))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        var criada = service.criar(dados);
+
+        assertThat(criada.tipo()).isEqualTo(TarefaDiariaTipo.AVULSA);
+        assertThat(criada.entidadeId()).isNull();
+        assertThat(criada.nome()).isEqualTo("Lavar roupa");
+        assertThat(criada.categoria()).isNull();
+    }
+
+    @Test
+    void naoDeveAceitarTarefaAvulsaSemTitulo() {
+        TarefaDiariaRequestDTO dados = dados(TarefaDiariaTipo.AVULSA, null);
+
+        assertThatThrownBy(() -> service.criar(dados))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("título");
+    }
+
+    @Test
     void deveResumirApenasACategoriaSolicitada() {
         Categoria concurso = categoria(1L, "CONCURSO");
         Materia materia = new Materia();

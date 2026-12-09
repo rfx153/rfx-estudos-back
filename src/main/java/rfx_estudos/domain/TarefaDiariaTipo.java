@@ -4,5 +4,6 @@ public enum TarefaDiariaTipo {
     MATERIA,
     PROJETO,
     MATERIAL,
-    BLOCO_MATERIAS
+    BLOCO_MATERIAS,
+    AVULSA
 }

@@ -11,6 +11,7 @@ public class TarefaDiariaRequestDTO {
     private LocalTime horarioPrevisto;
     private TarefaDiariaTipo tipo;
     private Long entidadeId;
+    private String titulo;
 
     public TarefaDiariaRequestDTO() {}
 
@@ -30,4 +31,7 @@ public class TarefaDiariaRequestDTO {
 
     public Long getEntidadeId() { return entidadeId; }
     public void setEntidadeId(Long entidadeId) { this.entidadeId = entidadeId; }
+
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
 }
