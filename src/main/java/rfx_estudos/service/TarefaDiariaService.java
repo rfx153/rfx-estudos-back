@@ -81,6 +81,7 @@ public class TarefaDiariaService {
         TarefaDiaria tarefa = new TarefaDiaria();
         tarefa.setCategoria(categoria);
         tarefa.setData(dados.getData());
+        tarefa.setHorarioPrevisto(dados.getHorarioPrevisto());
         tarefa.setConcluida(false);
         aplicarDestino(tarefa, dados, categoria);
         return paraDTO(tarefaRepository.save(tarefa));
@@ -92,6 +93,7 @@ public class TarefaDiariaService {
         return tarefaRepository.buscarDetalhada(id).map(tarefa -> {
             tarefa.setCategoria(categoria);
             tarefa.setData(dados.getData());
+            tarefa.setHorarioPrevisto(dados.getHorarioPrevisto());
             aplicarDestino(tarefa, dados, categoria);
             return paraDTO(tarefaRepository.save(tarefa));
         });
@@ -231,7 +233,8 @@ public class TarefaDiariaService {
         }
         Categoria categoria = tarefa.getCategoria();
         return new TarefaDiariaDTO(
-                tarefa.getId(), tarefa.getData(), tarefa.getConcluida(),
+                tarefa.getId(), tarefa.getData(), tarefa.getHorarioPrevisto(),
+                tarefa.getConcluida(),
                 tipo, entidadeId, nome, contexto,
                 new TarefaDiariaCategoriaDTO(
                         categoria.getId(), categoria.getNome(), categoria.getCor()));

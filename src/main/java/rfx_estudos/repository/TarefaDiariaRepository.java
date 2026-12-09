@@ -26,7 +26,7 @@ public interface TarefaDiariaRepository extends JpaRepository<TarefaDiaria, Long
             left join fetch grupoMateria.planejamento
             where tarefa.data = :data
               and (:categoriaId is null or tarefa.categoria.id = :categoriaId)
-            order by tarefa.concluida, tarefa.id
+            order by tarefa.concluida, tarefa.horarioPrevisto, tarefa.id
             """)
     List<TarefaDiaria> listarPorData(
             @Param("data") LocalDate data,

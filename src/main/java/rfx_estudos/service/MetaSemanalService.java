@@ -38,6 +38,7 @@ public class MetaSemanalService {
                         meta.getId(),
                         meta.getCategoriaId(),
                         meta.getCategoriaNome(),
+                        meta.getCategoriaCor(),
                         meta.getInicioSemana(),
                         meta.getMetaMinutos(),
                         meta.getTempoRealizadoMinutos()))

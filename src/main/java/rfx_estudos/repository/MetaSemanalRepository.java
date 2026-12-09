@@ -21,6 +21,7 @@ public interface MetaSemanalRepository extends JpaRepository<MetaSemanal, Long> 
                    ms.inicio_semana AS "inicioSemana",
                    c.id AS "categoriaId",
                    c.nome AS "categoriaNome",
+                   c.cor AS "categoriaCor",
                    ms.meta_minutos AS "metaMinutos",
                    COALESCE(SUM(EXTRACT(EPOCH FROM r.tempo_estudado) / 60), 0)::BIGINT
                        AS "tempoRealizadoMinutos"
@@ -31,7 +32,7 @@ public interface MetaSemanalRepository extends JpaRepository<MetaSemanal, Long> 
                AND r.categoria_fk = ms.categoria_fk
              WHERE ms.inicio_semana = :inicioSemana
                AND (:categoriaId IS NULL OR ms.categoria_fk = :categoriaId)
-             GROUP BY ms.id, c.id, c.nome, ms.inicio_semana, ms.meta_minutos
+             GROUP BY ms.id, c.id, c.nome, c.cor, ms.inicio_semana, ms.meta_minutos
              ORDER BY c.nome
             """, nativeQuery = true)
     List<ResumoMetaSemanalProjection> resumir(
@@ -42,6 +43,7 @@ public interface MetaSemanalRepository extends JpaRepository<MetaSemanal, Long> 
         Long getId();
         Long getCategoriaId();
         String getCategoriaNome();
+        String getCategoriaCor();
         LocalDate getInicioSemana();
         Integer getMetaMinutos();
         Long getTempoRealizadoMinutos();

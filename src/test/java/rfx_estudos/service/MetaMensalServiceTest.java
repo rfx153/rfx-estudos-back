@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -24,9 +25,23 @@ import rfx_estudos.repository.MetaMensalRepository;
 class MetaMensalServiceTest {
 
     @Mock private MetaMensalRepository metaMensalRepository;
+    @Mock private MetaMensalRepository.ResumoMetaMensalProjection resumoProjection;
     @Mock private CategoriaService categoriaService;
 
     @InjectMocks private MetaMensalService service;
+
+    @Test
+    void deveManterCorDaCategoriaNoResumoMesmoQuandoElaEstaInativa() {
+        LocalDate mes = LocalDate.of(2027, 1, 1);
+        when(metaMensalRepository.resumir(mes, null)).thenReturn(List.of(resumoProjection));
+        when(resumoProjection.getCategoriaCor()).thenReturn("#8B5CF6");
+
+        var resumo = service.resumir(mes, null);
+
+        assertThat(resumo).singleElement()
+                .extracting(item -> item.categoriaCor())
+                .isEqualTo("#8B5CF6");
+    }
 
     @Test
     void deveCriarMetaMensalNaCategoriaInformada() {

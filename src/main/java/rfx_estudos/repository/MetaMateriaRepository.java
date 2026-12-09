@@ -28,6 +28,7 @@ public interface MetaMateriaRepository extends JpaRepository<MetaMateria, Long> 
                    m.nome AS "materiaNome",
                    c.id AS "categoriaId",
                    c.nome AS "categoriaNome",
+                   c.cor AS "categoriaCor",
                    mm.meta_semanal_minutos AS "metaSemanalMinutos",
                    COALESCE(SUM(EXTRACT(EPOCH FROM r.tempo_estudado) / 60), 0)::BIGINT
                        AS "tempoRealizadoMinutos"
@@ -38,7 +39,7 @@ public interface MetaMateriaRepository extends JpaRepository<MetaMateria, Long> 
                    AND r.categoria_fk = mm.categoria_fk
                    AND r.data_estudo BETWEEN :inicio AND :fim
              WHERE (:categoriaId IS NULL OR mm.categoria_fk = :categoriaId)
-             GROUP BY mm.id, c.id, c.nome, m.id, m.nome, mm.meta_semanal_minutos
+             GROUP BY mm.id, c.id, c.nome, c.cor, m.id, m.nome, mm.meta_semanal_minutos
              ORDER BY c.nome, m.nome
             """, nativeQuery = true)
     List<ResumoMetaMateriaProjection> resumirPorPeriodo(
@@ -50,6 +51,7 @@ public interface MetaMateriaRepository extends JpaRepository<MetaMateria, Long> 
         Long getId();
         Long getCategoriaId();
         String getCategoriaNome();
+        String getCategoriaCor();
         Long getMateriaId();
         String getMateriaNome();
         Integer getMetaSemanalMinutos();

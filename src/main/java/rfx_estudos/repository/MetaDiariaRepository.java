@@ -19,6 +19,7 @@ public interface MetaDiariaRepository extends JpaRepository<MetaDiaria, Long> {
                    md.data AS data,
                    c.id AS "categoriaId",
                    c.nome AS "categoriaNome",
+                   c.cor AS "categoriaCor",
                    md.meta_minutos AS "metaMinutos",
                    COALESCE(SUM(EXTRACT(EPOCH FROM r.tempo_estudado) / 60), 0)::BIGINT
                        AS "tempoRealizadoMinutos"
@@ -28,7 +29,7 @@ public interface MetaDiariaRepository extends JpaRepository<MetaDiaria, Long> {
                    AND r.categoria_fk = md.categoria_fk
              WHERE md.data BETWEEN :inicio AND :fim
                AND (:categoriaId IS NULL OR md.categoria_fk = :categoriaId)
-             GROUP BY md.id, c.id, c.nome, md.data, md.meta_minutos
+             GROUP BY md.id, c.id, c.nome, c.cor, md.data, md.meta_minutos
              ORDER BY md.data, c.nome
             """, nativeQuery = true)
     List<ResumoMetaDiariaProjection> resumirPorPeriodo(
@@ -40,6 +41,7 @@ public interface MetaDiariaRepository extends JpaRepository<MetaDiaria, Long> {
         Long getId();
         Long getCategoriaId();
         String getCategoriaNome();
+        String getCategoriaCor();
         LocalDate getData();
         Integer getMetaMinutos();
         Long getTempoRealizadoMinutos();

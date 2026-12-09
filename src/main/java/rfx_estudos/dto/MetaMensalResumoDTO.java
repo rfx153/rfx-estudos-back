@@ -6,6 +6,7 @@ public record MetaMensalResumoDTO(
         Long id,
         Long categoriaId,
         String categoriaNome,
+        String categoriaCor,
         LocalDate mesReferencia,
         Integer metaMinutos,
         Long tempoRealizadoMinutos) {}

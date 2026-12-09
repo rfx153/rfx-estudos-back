@@ -20,6 +20,7 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
             SELECT mm.id AS id,
                    c.id AS "categoriaId",
                    c.nome AS "categoriaNome",
+                   c.cor AS "categoriaCor",
                    mm.mes_referencia AS "mesReferencia",
                    mm.meta_minutos AS "metaMinutos",
                    COALESCE(SUM(EXTRACT(EPOCH FROM r.tempo_estudado) / 60), 0)::BIGINT
@@ -32,7 +33,7 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
                AND r.data_estudo < (mm.mes_referencia + INTERVAL '1 month')
              WHERE mm.mes_referencia = :mesReferencia
                AND (:categoriaId IS NULL OR mm.categoria_fk = :categoriaId)
-             GROUP BY mm.id, c.id, c.nome, mm.mes_referencia, mm.meta_minutos
+             GROUP BY mm.id, c.id, c.nome, c.cor, mm.mes_referencia, mm.meta_minutos
              ORDER BY c.nome
             """, nativeQuery = true)
     List<ResumoMetaMensalProjection> resumir(
@@ -43,6 +44,7 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
         Long getId();
         Long getCategoriaId();
         String getCategoriaNome();
+        String getCategoriaCor();
         LocalDate getMesReferencia();
         Integer getMetaMinutos();
         Long getTempoRealizadoMinutos();

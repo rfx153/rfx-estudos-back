@@ -6,6 +6,7 @@ import rfx_estudos.domain.PlanejamentoMaterialEstudo;
 import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoMaterialModo;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.TipoRegistro;
 import java.util.List;
 
 public record PlanejamentoMaterialDTO(
@@ -17,6 +18,7 @@ public record PlanejamentoMaterialDTO(
         Long itemId,
         Long assuntoId,
         String assuntoNome,
+        TipoRegistro tipoRegistro,
         PlanejamentoMaterialModo modo,
         List<PlanejamentoMaterialEtapaDTO> etapas,
         boolean acompanhamentoPorEtapas) {
@@ -38,6 +40,7 @@ public record PlanejamentoMaterialDTO(
                 item == null ? null : item.getId(),
                 item == null ? null : item.getAssunto().getId(),
                 item == null ? null : item.getAssunto().getNome(),
+                vinculo.getTipoRegistro(),
                 vinculo.getModo(),
                 vinculo.getEtapas().stream().map(PlanejamentoMaterialEtapaDTO::from).toList(),
                 acompanhamentoPorEtapas(vinculo));

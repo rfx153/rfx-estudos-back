@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -69,6 +70,7 @@ class TarefaDiariaServiceTest {
         assertThat(criada.entidadeId()).isEqualTo(10L);
         assertThat(criada.nome()).isEqualTo("Banco de Dados");
         assertThat(criada.categoria().id()).isEqualTo(1L);
+        assertThat(criada.horarioPrevisto()).isEqualTo(LocalTime.of(19, 30));
         assertThat(criada.concluida()).isFalse();
     }
 
@@ -182,6 +184,7 @@ class TarefaDiariaServiceTest {
         TarefaDiariaRequestDTO dados = new TarefaDiariaRequestDTO();
         dados.setCategoriaId(1L);
         dados.setData(LocalDate.of(2026, 12, 8));
+        dados.setHorarioPrevisto(LocalTime.of(19, 30));
         dados.setTipo(tipo);
         dados.setEntidadeId(entidadeId);
         return dados;

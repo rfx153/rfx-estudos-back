@@ -40,6 +40,7 @@ public class MetaDiariaService {
                         meta.getId(),
                         meta.getCategoriaId(),
                         meta.getCategoriaNome(),
+                        meta.getCategoriaCor(),
                         meta.getData(),
                         meta.getMetaMinutos(),
                         meta.getTempoRealizadoMinutos()))

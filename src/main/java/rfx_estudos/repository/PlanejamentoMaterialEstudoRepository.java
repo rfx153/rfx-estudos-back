@@ -18,6 +18,7 @@ public interface PlanejamentoMaterialEstudoRepository
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
+            left join fetch vinculo.tipoRegistro
             left join fetch vinculo.planejamentoMateria materiaPlanejada
             left join fetch materiaPlanejada.materia
             left join fetch vinculo.planejamentoGrupoAssuntoItem item
@@ -38,6 +39,7 @@ public interface PlanejamentoMaterialEstudoRepository
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
+            left join fetch vinculo.tipoRegistro
             left join fetch vinculo.etapas
             where vinculo.planejamentoMateria.id = :planejamentoMateriaId
             order by material.nome
@@ -50,6 +52,7 @@ public interface PlanejamentoMaterialEstudoRepository
             from PlanejamentoMaterialEstudo vinculo
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
+            left join fetch vinculo.tipoRegistro
             left join fetch vinculo.etapas
             where vinculo.planejamentoGrupoAssuntoItem.id = :itemId
             order by material.nome
@@ -102,6 +105,7 @@ public interface PlanejamentoMaterialEstudoRepository
             select distinct vinculo
             from PlanejamentoMaterialEstudo vinculo
             left join fetch vinculo.etapas
+            left join fetch vinculo.tipoRegistro
             left join vinculo.planejamentoMateria materiaPlanejada
             left join vinculo.planejamentoGrupoAssuntoItem item
             left join item.planejamentoGrupoAssunto grupo

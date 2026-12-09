@@ -37,6 +37,7 @@ public class MetaMensalService {
                         meta.getId(),
                         meta.getCategoriaId(),
                         meta.getCategoriaNome(),
+                        meta.getCategoriaCor(),
                         meta.getMesReferencia(),
                         meta.getMetaMinutos(),
                         meta.getTempoRealizadoMinutos()))

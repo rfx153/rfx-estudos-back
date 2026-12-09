@@ -1,12 +1,14 @@
 package rfx_estudos.dto;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import rfx_estudos.domain.TarefaDiariaTipo;
 
 public class TarefaDiariaRequestDTO {
     private Long categoriaId;
     private LocalDate data;
+    private LocalTime horarioPrevisto;
     private TarefaDiariaTipo tipo;
     private Long entidadeId;
 
@@ -17,6 +19,11 @@ public class TarefaDiariaRequestDTO {
 
     public LocalDate getData() { return data; }
     public void setData(LocalDate data) { this.data = data; }
+
+    public LocalTime getHorarioPrevisto() { return horarioPrevisto; }
+    public void setHorarioPrevisto(LocalTime horarioPrevisto) {
+        this.horarioPrevisto = horarioPrevisto;
+    }
 
     public TarefaDiariaTipo getTipo() { return tipo; }
     public void setTipo(TarefaDiariaTipo tipo) { this.tipo = tipo; }

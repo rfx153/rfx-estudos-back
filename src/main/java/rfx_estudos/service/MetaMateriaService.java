@@ -114,6 +114,7 @@ public class MetaMateriaService {
                         meta.getId(),
                         meta.getCategoriaId(),
                         meta.getCategoriaNome(),
+                        meta.getCategoriaCor(),
                         meta.getMateriaId(),
                         meta.getMateriaNome(),
                         meta.getMetaSemanalMinutos(),

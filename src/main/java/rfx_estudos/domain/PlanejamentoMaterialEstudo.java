@@ -38,6 +38,10 @@ public class PlanejamentoMaterialEstudo {
     @JoinColumn(name = "planejamento_grupo_assunto_item_fk")
     private PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem;
 
+    @ManyToOne
+    @JoinColumn(name = "tipo_registro_fk")
+    private TipoRegistro tipoRegistro;
+
     @Column(name = "data_vinculo", nullable = false, insertable = false, updatable = false)
     private LocalDateTime dataVinculo;
 
@@ -69,6 +73,9 @@ public class PlanejamentoMaterialEstudo {
             PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem) {
         this.planejamentoGrupoAssuntoItem = planejamentoGrupoAssuntoItem;
     }
+
+    public TipoRegistro getTipoRegistro() { return tipoRegistro; }
+    public void setTipoRegistro(TipoRegistro tipoRegistro) { this.tipoRegistro = tipoRegistro; }
 
     public LocalDateTime getDataVinculo() { return dataVinculo; }
 

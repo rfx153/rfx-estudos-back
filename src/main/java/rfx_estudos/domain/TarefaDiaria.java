@@ -1,6 +1,7 @@
 package rfx_estudos.domain;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,6 +43,9 @@ public class TarefaDiaria {
     @Column(nullable = false)
     private LocalDate data;
 
+    @Column(name = "horario_previsto")
+    private LocalTime horarioPrevisto;
+
     @Column(nullable = false)
     private Boolean concluida = false;
 
@@ -71,6 +75,11 @@ public class TarefaDiaria {
 
     public LocalDate getData() { return data; }
     public void setData(LocalDate data) { this.data = data; }
+
+    public LocalTime getHorarioPrevisto() { return horarioPrevisto; }
+    public void setHorarioPrevisto(LocalTime horarioPrevisto) {
+        this.horarioPrevisto = horarioPrevisto;
+    }
 
     public Boolean getConcluida() { return concluida; }
     public void setConcluida(Boolean concluida) { this.concluida = concluida; }

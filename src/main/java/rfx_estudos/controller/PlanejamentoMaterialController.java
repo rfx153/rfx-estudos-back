@@ -23,6 +23,7 @@ import rfx_estudos.dto.PlanejamentoMaterialDTO;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaDTO;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
 import rfx_estudos.dto.PlanejamentoMaterialModoRequestDTO;
+import rfx_estudos.dto.PlanejamentoMaterialTipoRegistroRequestDTO;
 import rfx_estudos.service.PlanejamentoConflitoException;
 import rfx_estudos.service.PlanejamentoMaterialService;
 
@@ -52,6 +53,17 @@ public class PlanejamentoMaterialController {
             @RequestBody PlanejamentoMaterialModoRequestDTO dados) {
         if (dados == null || dados.modo() == null) return ResponseEntity.badRequest().build();
         return service.atualizarModo(planejamentoId, vinculoId, dados.modo())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{planejamentoId}/materiais/{vinculoId}/tipo-registro")
+    public ResponseEntity<PlanejamentoMaterialDTO> atualizarTipoRegistro(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId,
+            @RequestBody PlanejamentoMaterialTipoRegistroRequestDTO dados) {
+        if (dados == null) return ResponseEntity.badRequest().build();
+        return service.atualizarTipoRegistro(planejamentoId, vinculoId, dados.tipoRegistroId())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -116,7 +128,8 @@ public class PlanejamentoMaterialController {
         return service.vincularNaMateria(
                         planejamentoId,
                         planejamentoMateriaId,
-                        dados.getMaterialId())
+                        dados.getMaterialId(),
+                        dados.getTipoRegistroId())
                 .map(vinculo -> ResponseEntity.status(HttpStatus.CREATED).body(vinculo))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -163,7 +176,8 @@ public class PlanejamentoMaterialController {
                         planejamentoId,
                         planejamentoMateriaId,
                         itemId,
-                        dados.getMaterialId())
+                        dados.getMaterialId(),
+                        dados.getTipoRegistroId())
                 .map(vinculo -> ResponseEntity.status(HttpStatus.CREATED).body(vinculo))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

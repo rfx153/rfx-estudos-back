@@ -13,11 +13,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.PlanejamentoMaterialEstudo;
+import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.PlanejamentoMaterialEtapa;
 import rfx_estudos.domain.PlanejamentoMaterialModo;
 import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
 import rfx_estudos.repository.MaterialRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
@@ -25,6 +27,7 @@ import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
+import rfx_estudos.repository.TipoRegistroRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PlanejamentoMaterialServiceTest {
@@ -35,8 +38,28 @@ class PlanejamentoMaterialServiceTest {
     @Mock private MaterialRepository materialRepository;
     @Mock private PlanejamentoMaterialEstudoRepository vinculoRepository;
     @Mock private PlanejamentoMaterialEtapaRepository etapaRepository;
+    @Mock private TipoRegistroRepository tipoRegistroRepository;
 
     @InjectMocks private PlanejamentoMaterialService service;
+
+    @Test
+    void deveClassificarVinculoPeloTipoDeRegistro() {
+        PlanejamentoMaterialEstudo vinculo = vinculo(
+                PlanejamentoModoAcompanhamento.ASSUNTOS,
+                PlanejamentoMaterialModo.APOIO);
+        TipoRegistro tipo = new TipoRegistro();
+        tipo.setId(7L);
+        tipo.setNome("Revisão");
+        when(vinculoRepository.findByIdAndPlanejamentoId(10L, 1L))
+                .thenReturn(Optional.of(vinculo));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(7L)).thenReturn(Optional.of(tipo));
+        when(vinculoRepository.save(vinculo)).thenReturn(vinculo);
+
+        var atualizado = service.atualizarTipoRegistro(1L, 10L, 7L).orElseThrow();
+
+        assertThat(atualizado.tipoRegistro()).isSameAs(tipo);
+        verify(vinculoRepository).save(vinculo);
+    }
 
     @Test
     void deveCriarEtapaSomenteNoMaterialDirecionado() {
@@ -146,6 +169,9 @@ class PlanejamentoMaterialServiceTest {
         planejamento.setModoAcompanhamento(modoPlanejamento);
         PlanejamentoMateria materia = new PlanejamentoMateria();
         materia.setPlanejamento(planejamento);
+        Materia materiaBase = new Materia();
+        materiaBase.setNome("Português");
+        materia.setMateria(materiaBase);
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setId(10L);
         vinculo.setPlanejamentoMateria(materia);

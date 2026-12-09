@@ -14,6 +14,7 @@ import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoMaterialEtapa;
 import rfx_estudos.domain.PlanejamentoMaterialModo;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.dto.PlanejamentoAssuntoOpcaoDTO;
 import rfx_estudos.dto.PlanejamentoMaterialDTO;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaDTO;
@@ -24,6 +25,7 @@ import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
+import rfx_estudos.repository.TipoRegistroRepository;
 
 @Service
 public class PlanejamentoMaterialService {
@@ -34,6 +36,7 @@ public class PlanejamentoMaterialService {
     private final MaterialRepository materialRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoRepository;
     private final PlanejamentoMaterialEtapaRepository etapaRepository;
+    private final TipoRegistroRepository tipoRegistroRepository;
 
     public PlanejamentoMaterialService(
             PlanejamentoRepository planejamentoRepository,
@@ -41,13 +44,15 @@ public class PlanejamentoMaterialService {
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
             MaterialRepository materialRepository,
             PlanejamentoMaterialEstudoRepository vinculoRepository,
-            PlanejamentoMaterialEtapaRepository etapaRepository) {
+            PlanejamentoMaterialEtapaRepository etapaRepository,
+            TipoRegistroRepository tipoRegistroRepository) {
         this.planejamentoRepository = planejamentoRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.itemRepository = itemRepository;
         this.materialRepository = materialRepository;
         this.vinculoRepository = vinculoRepository;
         this.etapaRepository = etapaRepository;
+        this.tipoRegistroRepository = tipoRegistroRepository;
     }
 
     @Transactional(readOnly = true)
@@ -119,10 +124,14 @@ public class PlanejamentoMaterialService {
     public Optional<PlanejamentoMaterialDTO> vincularNaMateria(
             Long planejamentoId,
             Long planejamentoMateriaId,
-            Long materialId) {
+            Long materialId,
+            Long tipoRegistroId) {
         Optional<PlanejamentoMateria> materia = buscarMateria(planejamentoId, planejamentoMateriaId);
         Optional<Material> material = materialRepository.findByIdAndAtivoTrue(materialId);
-        if (materia.isEmpty() || material.isEmpty()) return Optional.empty();
+        Optional<TipoRegistro> tipoRegistro = buscarTipoRegistro(tipoRegistroId);
+        if (materia.isEmpty()
+                || material.isEmpty()
+                || (tipoRegistroId != null && tipoRegistro.isEmpty())) return Optional.empty();
 
         if (vinculoRepository.existsByPlanejamentoMateriaIdAndMaterialId(
                 planejamentoMateriaId,
@@ -133,6 +142,7 @@ public class PlanejamentoMaterialService {
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setPlanejamentoMateria(materia.get());
         vinculo.setMaterial(material.get());
+        vinculo.setTipoRegistro(tipoRegistro.orElse(null));
         aplicarModoInicial(vinculo);
         return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
     }
@@ -150,6 +160,20 @@ public class PlanejamentoMaterialService {
                     vinculo.setModo(modo);
                     return PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo));
                 });
+    }
+
+    @Transactional
+    public Optional<PlanejamentoMaterialDTO> atualizarTipoRegistro(
+            Long planejamentoId,
+            Long vinculoId,
+            Long tipoRegistroId) {
+        Optional<TipoRegistro> tipoRegistro = buscarTipoRegistro(tipoRegistroId);
+        if (tipoRegistroId != null && tipoRegistro.isEmpty()) return Optional.empty();
+
+        return buscarVinculo(planejamentoId, vinculoId).map(vinculo -> {
+            vinculo.setTipoRegistro(tipoRegistro.orElse(null));
+            return PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo));
+        });
     }
 
     @Transactional(readOnly = true)
@@ -235,13 +259,17 @@ public class PlanejamentoMaterialService {
             Long planejamentoId,
             Long planejamentoMateriaId,
             Long itemId,
-            Long materialId) {
+            Long materialId,
+            Long tipoRegistroId) {
         Optional<PlanejamentoGrupoAssuntoItem> item = buscarItem(
                 planejamentoId,
                 planejamentoMateriaId,
                 itemId);
         Optional<Material> material = materialRepository.findByIdAndAtivoTrue(materialId);
-        if (item.isEmpty() || material.isEmpty()) return Optional.empty();
+        Optional<TipoRegistro> tipoRegistro = buscarTipoRegistro(tipoRegistroId);
+        if (item.isEmpty()
+                || material.isEmpty()
+                || (tipoRegistroId != null && tipoRegistro.isEmpty())) return Optional.empty();
 
         if (vinculoRepository.existsByPlanejamentoGrupoAssuntoItemIdAndMaterialId(
                 itemId,
@@ -252,6 +280,7 @@ public class PlanejamentoMaterialService {
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setPlanejamentoGrupoAssuntoItem(item.get());
         vinculo.setMaterial(material.get());
+        vinculo.setTipoRegistro(tipoRegistro.orElse(null));
         aplicarModoInicial(vinculo);
         return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
     }
@@ -308,6 +337,12 @@ public class PlanejamentoMaterialService {
             Long planejamentoId,
             Long vinculoId) {
         return vinculoRepository.findByIdAndPlanejamentoId(vinculoId, planejamentoId);
+    }
+
+    private Optional<TipoRegistro> buscarTipoRegistro(Long tipoRegistroId) {
+        return tipoRegistroId == null
+                ? Optional.empty()
+                : tipoRegistroRepository.findByIdAndAtivoTrue(tipoRegistroId);
     }
 
     private String nomeValido(String nome) {
