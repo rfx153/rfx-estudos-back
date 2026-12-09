@@ -7,7 +7,6 @@ import java.util.List;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Material;
 import rfx_estudos.domain.Materia;
-import rfx_estudos.domain.ProjetoEtapa;
 import rfx_estudos.domain.ProjetoEtapaHistorico;
 import rfx_estudos.domain.ProjetoHora;
 import rfx_estudos.domain.ProjetoLink;
@@ -27,7 +26,7 @@ public record ProjetoDTO(
         List<Materia> materias,
         List<Material> materiais,
         List<Planejamento> planejamentos,
-        List<ProjetoEtapa> etapas,
+        List<ProjetoEtapaDTO> etapas,
         List<ProjetoHora> horas,
         List<ProjetoLink> links,
         List<ProjetoObservacao> observacoes,

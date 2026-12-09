@@ -16,7 +16,7 @@ import java.util.Optional;
 
 @Repository
 public interface RegistroRepository extends JpaRepository<Registro, Long> {
-    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
+    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "projetoTarefa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
     List<Registro> findByProjetoIdOrderByDataEstudoDescIdDesc(Long projetoId);
 
     boolean existsByProjetoId(Long projetoId);
@@ -49,6 +49,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "planejamento",
             "projeto",
             "projetoEtapa",
+            "projetoTarefa",
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoProjetoEtapa",
@@ -71,6 +72,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "planejamento",
             "projeto",
             "projetoEtapa",
+            "projetoTarefa",
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoProjetoEtapa",
@@ -93,6 +95,7 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
             "planejamento",
             "projeto",
             "projetoEtapa",
+            "projetoTarefa",
             "tipoRegistro",
             "planejamentoEtapa",
             "planejamentoProjetoEtapa",

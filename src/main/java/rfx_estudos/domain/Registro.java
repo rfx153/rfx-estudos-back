@@ -45,6 +45,10 @@ public class Registro {
     private ProjetoEtapa projetoEtapa;
 
     @ManyToOne
+    @JoinColumn(name = "projeto_tarefa_fk")
+    private ProjetoTarefa projetoTarefa;
+
+    @ManyToOne
     @JoinColumn(name = "tipo_registro_fk")
     private TipoRegistro tipoRegistro;
 
@@ -123,6 +127,9 @@ public class Registro {
 
     public ProjetoEtapa getProjetoEtapa() { return projetoEtapa; }
     public void setProjetoEtapa(ProjetoEtapa projetoEtapa) { this.projetoEtapa = projetoEtapa; }
+
+    public ProjetoTarefa getProjetoTarefa() { return projetoTarefa; }
+    public void setProjetoTarefa(ProjetoTarefa projetoTarefa) { this.projetoTarefa = projetoTarefa; }
 
     public TipoRegistro getTipoRegistro() { return tipoRegistro; }
     public void setTipoRegistro(TipoRegistro tipoRegistro) { this.tipoRegistro = tipoRegistro; }

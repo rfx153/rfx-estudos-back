@@ -76,6 +76,27 @@ public class ProjetoController {
         return service.excluirEtapa(id, etapaId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @PostMapping("/{id}/etapas/{etapaId}/tarefas")
+    public ResponseEntity<ProjetoDTO> adicionarTarefa(@PathVariable Long id, @PathVariable Long etapaId,
+            @RequestBody ProjetoTarefaRequestDTO dados) {
+        return service.adicionarTarefa(id, etapaId, dados).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/etapas/{etapaId}/tarefas/{tarefaId}")
+    public ResponseEntity<ProjetoDTO> atualizarTarefa(@PathVariable Long id, @PathVariable Long etapaId,
+            @PathVariable Long tarefaId, @RequestBody ProjetoTarefaRequestDTO dados) {
+        return service.atualizarTarefa(id, etapaId, tarefaId, dados).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}/etapas/{etapaId}/tarefas/{tarefaId}")
+    public ResponseEntity<ProjetoDTO> excluirTarefa(@PathVariable Long id, @PathVariable Long etapaId,
+            @PathVariable Long tarefaId) {
+        return service.excluirTarefa(id, etapaId, tarefaId).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @PostMapping("/{id}/horas")
     public ResponseEntity<ProjetoDTO> adicionarHora(@PathVariable Long id, @RequestBody ProjetoHoraRequestDTO dados) {
         return service.adicionarHora(id, dados).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());

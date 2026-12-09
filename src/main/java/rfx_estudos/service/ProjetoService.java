@@ -26,6 +26,7 @@ public class ProjetoService {
 
     private final ProjetoRepository projetoRepository;
     private final ProjetoEtapaRepository etapaRepository;
+    private final ProjetoTarefaRepository tarefaRepository;
     private final ProjetoHoraRepository horaRepository;
     private final ProjetoEtapaHistoricoRepository historicoRepository;
     private final ProjetoLinkRepository linkRepository;
@@ -39,6 +40,7 @@ public class ProjetoService {
     public ProjetoService(
             ProjetoRepository projetoRepository,
             ProjetoEtapaRepository etapaRepository,
+            ProjetoTarefaRepository tarefaRepository,
             ProjetoHoraRepository horaRepository,
             ProjetoEtapaHistoricoRepository historicoRepository,
             ProjetoLinkRepository linkRepository,
@@ -50,6 +52,7 @@ public class ProjetoService {
             RegistroRepository registroRepository) {
         this.projetoRepository = projetoRepository;
         this.etapaRepository = etapaRepository;
+        this.tarefaRepository = tarefaRepository;
         this.horaRepository = horaRepository;
         this.historicoRepository = historicoRepository;
         this.linkRepository = linkRepository;
@@ -150,8 +153,7 @@ public class ProjetoService {
                 || !new HashSet<>(ids).equals(atuais.stream().map(ProjetoEtapa::getId).collect(java.util.stream.Collectors.toSet()))) {
             throw new IllegalArgumentException("A ordem deve conter todas as etapas");
         }
-        for (int i = 0; i < atuais.size(); i++) atuais.get(i).setOrdem(-(i + 1));
-        etapaRepository.saveAllAndFlush(atuais);
+        moverParaOrdensTemporarias(atuais);
         for (int i = 0; i < ids.size(); i++) {
             Long id = ids.get(i);
             atuais.stream().filter(e -> e.getId().equals(id)).findFirst().orElseThrow().setOrdem(i + 1);
@@ -169,12 +171,51 @@ public class ProjetoService {
         etapaRepository.delete(etapa);
         etapaRepository.flush();
         List<ProjetoEtapa> restantes = etapaRepository.findByProjetoIdOrderByOrdemAsc(projetoId);
-        for (int i = 0; i < restantes.size(); i++) restantes.get(i).setOrdem(-(i + 1));
-        etapaRepository.saveAllAndFlush(restantes);
+        moverParaOrdensTemporarias(restantes);
         for (int i = 0; i < restantes.size(); i++) restantes.get(i).setOrdem(i + 1);
         etapaRepository.saveAll(restantes);
         tocar(projeto);
         return Optional.of(paraDTO(projeto));
+    }
+
+    @Transactional
+    public Optional<ProjetoDTO> adicionarTarefa(
+            Long projetoId, Long etapaId, ProjetoTarefaRequestDTO dados) {
+        ProjetoEtapa etapa = etapaRepository.findByIdAndProjetoId(etapaId, projetoId).orElse(null);
+        if (etapa == null) return Optional.empty();
+        validarTarefa(dados);
+        ProjetoTarefa tarefa = new ProjetoTarefa();
+        tarefa.setEtapa(etapa);
+        tarefa.setOrdem(tarefaRepository.findFirstByEtapaIdOrderByOrdemDesc(etapaId)
+                .map(item -> item.getOrdem() + 1).orElse(1));
+        aplicarTarefa(tarefa, dados);
+        tarefaRepository.save(tarefa);
+        tocar(etapa.getProjeto());
+        return Optional.of(paraDTO(etapa.getProjeto()));
+    }
+
+    @Transactional
+    public Optional<ProjetoDTO> atualizarTarefa(
+            Long projetoId, Long etapaId, Long tarefaId, ProjetoTarefaRequestDTO dados) {
+        if (etapaRepository.findByIdAndProjetoId(etapaId, projetoId).isEmpty()) return Optional.empty();
+        validarTarefa(dados);
+        return tarefaRepository.findByIdAndEtapaId(tarefaId, etapaId).map(tarefa -> {
+            aplicarTarefa(tarefa, dados);
+            tarefaRepository.save(tarefa);
+            tocar(tarefa.getEtapa().getProjeto());
+            return paraDTO(tarefa.getEtapa().getProjeto());
+        });
+    }
+
+    @Transactional
+    public Optional<ProjetoDTO> excluirTarefa(Long projetoId, Long etapaId, Long tarefaId) {
+        ProjetoEtapa etapa = etapaRepository.findByIdAndProjetoId(etapaId, projetoId).orElse(null);
+        if (etapa == null) return Optional.empty();
+        ProjetoTarefa tarefa = tarefaRepository.findByIdAndEtapaId(tarefaId, etapaId).orElse(null);
+        if (tarefa == null) return Optional.empty();
+        tarefaRepository.delete(tarefa);
+        tocar(etapa.getProjeto());
+        return Optional.of(paraDTO(etapa.getProjeto()));
     }
 
     @Transactional
@@ -357,11 +398,31 @@ public class ProjetoService {
         etapa.setStatus(status);
     }
 
+    private void validarTarefa(ProjetoTarefaRequestDTO dados) {
+        if (dados == null || textoOpcional(dados.nome()) == null || dados.nome().trim().length() > 180) {
+            throw new IllegalArgumentException("Tarefa inválida");
+        }
+        validarOpcao(dados.status(), STATUS_ETAPA, "NAO_INICIADA");
+    }
+
+    private void aplicarTarefa(ProjetoTarefa tarefa, ProjetoTarefaRequestDTO dados) {
+        tarefa.setNome(dados.nome().trim());
+        tarefa.setDescricao(textoOpcional(dados.descricao()));
+        tarefa.setDataFim(dados.dataFim());
+        String status = validarOpcao(dados.status(), STATUS_ETAPA, "NAO_INICIADA");
+        if ("CONCLUIDA".equals(status) && tarefa.getConcluidaEm() == null) {
+            tarefa.setConcluidaEm(LocalDateTime.now());
+        }
+        if (!"CONCLUIDA".equals(status)) tarefa.setConcluidaEm(null);
+        tarefa.setStatus(status);
+    }
+
     private ProjetoDTO paraDTO(Projeto projeto) {
-        List<ProjetoEtapa> etapas = etapaRepository.findByProjetoIdOrderByOrdemAsc(projeto.getId());
+        List<ProjetoEtapa> etapasEntidades = etapaRepository.findByProjetoIdOrderByOrdemAsc(projeto.getId());
+        List<ProjetoEtapaDTO> etapas = etapasEntidades.stream().map(this::paraEtapaDTO).toList();
         List<ProjetoHora> horas = horaRepository.findByProjetoIdOrderByDataDescCriadoEmDesc(projeto.getId());
         List<Registro> registros = registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(projeto.getId());
-        int concluidas = (int) etapas.stream().filter(e -> "CONCLUIDA".equals(e.getStatus())).count();
+        int concluidas = (int) etapasEntidades.stream().filter(e -> "CONCLUIDA".equals(e.getStatus())).count();
         int progresso = etapas.isEmpty() ? 0 : (int) Math.round(concluidas * 100.0 / etapas.size());
         int minutosRegistros = registros.stream().mapToInt(this::minutosDoRegistro).sum();
         int totalMinutos = horas.stream().mapToInt(ProjetoHora::getMinutos).sum() + minutosRegistros;
@@ -377,6 +438,13 @@ public class ProjetoService {
                 registros, progresso, minutosRegistros, totalMinutos, projeto.getCriadoEm(), projeto.getAtualizadoEm());
     }
 
+    private ProjetoEtapaDTO paraEtapaDTO(ProjetoEtapa etapa) {
+        return new ProjetoEtapaDTO(
+                etapa.getId(), etapa.getNome(), etapa.getDescricao(), etapa.getOrdem(), etapa.getDataFim(),
+                etapa.getStatus(), etapa.getEstimativaMinutos(), etapa.getConcluidaEm(), etapa.getCriadoEm(),
+                tarefaRepository.findByEtapaIdOrderByOrdemAsc(etapa.getId()));
+    }
+
     private int minutosDoRegistro(Registro registro) {
         if (registro.getTempoEstudado() == null) return 0;
         return registro.getTempoEstudado().getHour() * 60
@@ -390,6 +458,16 @@ public class ProjetoService {
         historico.setEtapa(etapa);
         historico.setEtapaNome(etapa.getNome());
         historicoRepository.save(historico);
+    }
+
+    private void moverParaOrdensTemporarias(List<ProjetoEtapa> etapas) {
+        int maiorOrdem = etapas.stream()
+                .map(ProjetoEtapa::getOrdem)
+                .filter(java.util.Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(0);
+        for (int i = 0; i < etapas.size(); i++) etapas.get(i).setOrdem(maiorOrdem + i + 1);
+        etapaRepository.saveAllAndFlush(etapas);
     }
 
     private void tocar(Projeto projeto) { projeto.marcarAtualizado(); projetoRepository.save(projeto); }

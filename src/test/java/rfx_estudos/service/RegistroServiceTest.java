@@ -37,6 +37,7 @@ import rfx_estudos.domain.RegistroDiscursiva;
 import rfx_estudos.domain.Projeto;
 import rfx_estudos.domain.ProjetoEtapa;
 import rfx_estudos.domain.ProjetoEtapaHistorico;
+import rfx_estudos.domain.ProjetoTarefa;
 import rfx_estudos.domain.TipoDiscursiva;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.repository.CicloItemRepository;
@@ -55,6 +56,7 @@ import rfx_estudos.repository.TipoRegistroRepository;
 import rfx_estudos.repository.ProjetoRepository;
 import rfx_estudos.repository.ProjetoEtapaRepository;
 import rfx_estudos.repository.ProjetoEtapaHistoricoRepository;
+import rfx_estudos.repository.ProjetoTarefaRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroServiceTest {
@@ -74,6 +76,7 @@ class RegistroServiceTest {
     @Mock private ProjetoRepository projetoRepository;
     @Mock private ProjetoEtapaRepository projetoEtapaRepository;
     @Mock private ProjetoEtapaHistoricoRepository projetoEtapaHistoricoRepository;
+    @Mock private ProjetoTarefaRepository projetoTarefaRepository;
     @Mock private PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository;
     @Mock private PlanejamentoTarefaRepository planejamentoTarefaRepository;
     @Mock private PlanejamentoProjetoService planejamentoProjetoService;
@@ -454,6 +457,60 @@ class RegistroServiceTest {
         assertThat(criado.getMateria()).isNull();
         assertThat(criado.getAssunto()).isNull();
         verify(planejamentoProjetoService).concluirTarefaPorRegistro(10L, 20L, 21L);
+    }
+
+    @Test
+    void deveRegistrarTarefaDiretamenteNoProjetoSemPlanejamento() {
+        Categoria trabalho = new Categoria();
+        trabalho.setId(4L);
+        trabalho.setNome("TRABALHO");
+        Projeto projeto = new Projeto();
+        projeto.setId(30L);
+        projeto.setCategoria(trabalho);
+        ProjetoEtapa etapa = new ProjetoEtapa();
+        etapa.setId(40L);
+        etapa.setProjeto(projeto);
+        etapa.setNome("Implementação");
+        etapa.setStatus("EM_ANDAMENTO");
+        ProjetoTarefa tarefa = new ProjetoTarefa();
+        tarefa.setId(50L);
+        tarefa.setEtapa(etapa);
+        tarefa.setNome("Publicar versão");
+        tarefa.setStatus("NAO_INICIADA");
+        TipoRegistro tipo = new TipoRegistro();
+        tipo.setId(9L);
+        tipo.setNome("Tarefa de projeto");
+        tipo.setCodigo("TAREFA_PROJETO");
+        tipo.setAtivo(true);
+
+        Registro registro = new Registro();
+        registro.setCategoria(trabalho);
+        registro.setTipoRegistro(tipo);
+        Projeto projetoInformado = new Projeto(); projetoInformado.setId(30L);
+        ProjetoEtapa etapaInformada = new ProjetoEtapa(); etapaInformada.setId(40L);
+        ProjetoTarefa tarefaInformada = new ProjetoTarefa(); tarefaInformada.setId(50L);
+        registro.setProjeto(projetoInformado);
+        registro.setProjetoEtapa(etapaInformada);
+        registro.setProjetoTarefa(tarefaInformada);
+        registro.setConcluido(true);
+
+        when(categoriaService.resolver(4L)).thenReturn(Optional.of(trabalho));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(9L)).thenReturn(Optional.of(tipo));
+        when(projetoRepository.findById(30L)).thenReturn(Optional.of(projeto));
+        when(projetoEtapaRepository.findByIdAndProjetoId(40L, 30L)).thenReturn(Optional.of(etapa));
+        when(projetoTarefaRepository.findByIdAndEtapaId(50L, 40L)).thenReturn(Optional.of(tarefa));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getProjeto()).isSameAs(projeto);
+        assertThat(criado.getProjetoEtapa()).isSameAs(etapa);
+        assertThat(criado.getProjetoTarefa()).isSameAs(tarefa);
+        assertThat(criado.getPlanejamento()).isNull();
+        assertThat(tarefa.getStatus()).isEqualTo("CONCLUIDA");
+        assertThat(tarefa.getConcluidaEm()).isNotNull();
+        verify(projetoTarefaRepository).save(tarefa);
+        verifyNoInteractions(planejamentoProjetoService);
     }
 
     private Ciclo ciclo(Long id) {

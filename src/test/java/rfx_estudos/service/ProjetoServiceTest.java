@@ -3,14 +3,19 @@ package rfx_estudos.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,14 +25,19 @@ import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.Projeto;
 import rfx_estudos.domain.ProjetoEtapa;
 import rfx_estudos.domain.ProjetoHora;
+import rfx_estudos.domain.ProjetoTarefa;
 import rfx_estudos.dto.ProjetoDTO;
+import rfx_estudos.dto.ProjetoEtapaDTO;
 import rfx_estudos.dto.ProjetoRequestDTO;
+import rfx_estudos.dto.ProjetoReordenacaoDTO;
+import rfx_estudos.dto.ProjetoTarefaRequestDTO;
 import rfx_estudos.repository.*;
 
 @ExtendWith(MockitoExtension.class)
 class ProjetoServiceTest {
     @Mock ProjetoRepository projetoRepository;
     @Mock ProjetoEtapaRepository etapaRepository;
+    @Mock ProjetoTarefaRepository tarefaRepository;
     @Mock ProjetoHoraRepository horaRepository;
     @Mock ProjetoEtapaHistoricoRepository historicoRepository;
     @Mock ProjetoLinkRepository linkRepository;
@@ -113,6 +123,70 @@ class ProjetoServiceTest {
                 .hasMessageContaining("registros");
     }
 
+    @Test
+    void deveExcluirEtapaECompactarOrdensSemViolarRestricaoPositiva() {
+        Projeto projeto = projeto(1L);
+        ProjetoEtapa removida = etapa(20L, projeto, 2);
+        ProjetoEtapa primeira = etapa(10L, projeto, 1);
+        ProjetoEtapa terceira = etapa(30L, projeto, 3);
+        List<List<Integer>> ordensTemporarias = capturarOrdensTemporarias();
+
+        when(etapaRepository.findByIdAndProjetoId(20L, 1L)).thenReturn(Optional.of(removida));
+        when(etapaRepository.findByProjetoIdOrderByOrdemAsc(1L))
+                .thenReturn(List.of(primeira, terceira));
+        prepararAgregadosVaziosExcetoEtapas(1L);
+
+        ProjetoDTO atualizado = service.excluirEtapa(1L, 20L).orElseThrow();
+
+        assertThat(ordensTemporarias).containsExactly(List.of(4, 5));
+        assertThat(atualizado.etapas()).extracting(ProjetoEtapaDTO::ordem).containsExactly(1, 2);
+    }
+
+    @Test
+    void deveReordenarEtapasUsandoSomenteOrdensTemporariasPositivas() {
+        Projeto projeto = projeto(1L);
+        ProjetoEtapa primeira = etapa(10L, projeto, 1);
+        ProjetoEtapa segunda = etapa(20L, projeto, 2);
+        List<List<Integer>> ordensTemporarias = capturarOrdensTemporarias();
+
+        when(projetoRepository.findById(1L)).thenReturn(Optional.of(projeto));
+        when(etapaRepository.findByProjetoIdOrderByOrdemAsc(1L))
+                .thenReturn(List.of(primeira, segunda));
+        prepararAgregadosVaziosExcetoEtapas(1L);
+
+        ProjetoDTO atualizado = service.reordenarEtapas(
+                1L, new ProjetoReordenacaoDTO(List.of(20L, 10L))).orElseThrow();
+
+        assertThat(ordensTemporarias).containsExactly(List.of(3, 4));
+        assertThat(atualizado.etapas())
+                .filteredOn(etapa -> etapa.id().equals(20L))
+                .extracting(ProjetoEtapaDTO::ordem)
+                .containsExactly(1);
+        assertThat(atualizado.etapas())
+                .filteredOn(etapa -> etapa.id().equals(10L))
+                .extracting(ProjetoEtapaDTO::ordem)
+                .containsExactly(2);
+    }
+
+    @Test
+    void devePreencherDataDeConclusaoAoConcluirTarefaDoProjeto() {
+        Projeto projeto = projeto(1L);
+        ProjetoEtapa etapa = etapa(10L, projeto, 1);
+        when(etapaRepository.findByIdAndProjetoId(10L, 1L)).thenReturn(Optional.of(etapa));
+        when(tarefaRepository.findFirstByEtapaIdOrderByOrdemDesc(10L)).thenReturn(Optional.empty());
+        when(etapaRepository.findByProjetoIdOrderByOrdemAsc(1L)).thenReturn(List.of(etapa));
+        prepararAgregadosVaziosExcetoEtapas(1L);
+
+        service.adicionarTarefa(1L, 10L, new ProjetoTarefaRequestDTO(
+                "Publicar entrega", "Enviar versão final", LocalDate.of(2026, 12, 20), "CONCLUIDA"));
+
+        ArgumentCaptor<ProjetoTarefa> tarefa = ArgumentCaptor.forClass(ProjetoTarefa.class);
+        verify(tarefaRepository).save(tarefa.capture());
+        assertThat(tarefa.getValue().getNome()).isEqualTo("Publicar entrega");
+        assertThat(tarefa.getValue().getOrdem()).isEqualTo(1);
+        assertThat(tarefa.getValue().getConcluidaEm()).isNotNull();
+    }
+
     private void prepararAgregadosVazios(Long id) {
         when(etapaRepository.findByProjetoIdOrderByOrdemAsc(id)).thenReturn(List.of());
         when(horaRepository.findByProjetoIdOrderByDataDescCriadoEmDesc(id)).thenReturn(List.of());
@@ -120,6 +194,42 @@ class ProjetoServiceTest {
         when(observacaoRepository.findByProjetoIdOrderByCriadoEmDesc(id)).thenReturn(List.of());
         when(historicoRepository.findByProjetoIdOrderByConcluidaEmDesc(id)).thenReturn(List.of());
         when(registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(id)).thenReturn(List.of());
+    }
+
+    private void prepararAgregadosVaziosExcetoEtapas(Long id) {
+        when(horaRepository.findByProjetoIdOrderByDataDescCriadoEmDesc(id)).thenReturn(List.of());
+        when(linkRepository.findByProjetoIdOrderByTituloAsc(id)).thenReturn(List.of());
+        when(observacaoRepository.findByProjetoIdOrderByCriadoEmDesc(id)).thenReturn(List.of());
+        when(historicoRepository.findByProjetoIdOrderByConcluidaEmDesc(id)).thenReturn(List.of());
+        when(registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(id)).thenReturn(List.of());
+    }
+
+    private List<List<Integer>> capturarOrdensTemporarias() {
+        List<List<Integer>> ordens = new ArrayList<>();
+        doAnswer(invocacao -> {
+            List<ProjetoEtapa> etapas = invocacao.getArgument(0);
+            ordens.add(etapas.stream().map(ProjetoEtapa::getOrdem).toList());
+            return etapas;
+        }).when(etapaRepository).saveAllAndFlush(anyList());
+        return ordens;
+    }
+
+    private Projeto projeto(Long id) {
+        Projeto projeto = new Projeto();
+        projeto.setId(id);
+        projeto.setNome("Projeto");
+        projeto.setCategoria(categoria(1L, "CONCURSO"));
+        return projeto;
+    }
+
+    private ProjetoEtapa etapa(Long id, Projeto projeto, int ordem) {
+        ProjetoEtapa etapa = new ProjetoEtapa();
+        etapa.setId(id);
+        etapa.setProjeto(projeto);
+        etapa.setNome("Etapa " + ordem);
+        etapa.setStatus("NAO_INICIADA");
+        etapa.setOrdem(ordem);
+        return etapa;
     }
 
     private Categoria categoria(Long id, String nome) {
