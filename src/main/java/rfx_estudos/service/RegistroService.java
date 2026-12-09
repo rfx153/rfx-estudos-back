@@ -22,6 +22,9 @@ import rfx_estudos.domain.Material;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.PlanejamentoMaterialEtapa;
+import rfx_estudos.domain.PlanejamentoMaterialEstudo;
+import rfx_estudos.domain.PlanejamentoMaterialModo;
 import rfx_estudos.domain.PlanejamentoEtapa;
 import rfx_estudos.domain.PlanejamentoTarefa;
 import rfx_estudos.domain.QuestaoDiscursiva;
@@ -35,6 +38,7 @@ import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
+import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoEtapaRepository;
 import rfx_estudos.repository.PlanejamentoTarefaRepository;
@@ -61,6 +65,7 @@ public class RegistroService {
     private final MaterialRepository materialRepository;
     private final MateriaRepository materiaRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
+    private final PlanejamentoMaterialEtapaRepository etapaMaterialRepository;
     private final QuestaoDiscursivaRepository questaoDiscursivaRepository;
     private final TipoRegistroRepository tipoRegistroRepository;
     private final CategoriaService categoriaService;
@@ -83,6 +88,7 @@ public class RegistroService {
             MaterialRepository materialRepository,
             MateriaRepository materiaRepository,
             PlanejamentoMaterialEstudoRepository vinculoMaterialRepository,
+            PlanejamentoMaterialEtapaRepository etapaMaterialRepository,
             QuestaoDiscursivaRepository questaoDiscursivaRepository,
             TipoRegistroRepository tipoRegistroRepository,
             CategoriaService categoriaService,
@@ -103,6 +109,7 @@ public class RegistroService {
         this.materialRepository = materialRepository;
         this.materiaRepository = materiaRepository;
         this.vinculoMaterialRepository = vinculoMaterialRepository;
+        this.etapaMaterialRepository = etapaMaterialRepository;
         this.questaoDiscursivaRepository = questaoDiscursivaRepository;
         this.tipoRegistroRepository = tipoRegistroRepository;
         this.categoriaService = categoriaService;
@@ -126,16 +133,21 @@ public class RegistroService {
         }
 
         boolean tarefaProjeto = ehRegistroTarefaProjeto(registro);
+        boolean materialPlanejado = ehRegistroMaterialPlanejado(registro);
         EtapaInformada etapaInformada = tarefaProjeto
                 ? new EtapaInformada(true, null)
-                : buscarEtapaDoPlanejamento(registro);
+                : materialPlanejado
+                    ? new EtapaInformada(true, null)
+                    : buscarEtapaDoPlanejamento(registro);
         if (!etapaInformada.valida()) {
             return Optional.empty();
         }
 
         if (!(tarefaProjeto
                     ? prepararRegistroTarefaProjeto(registro)
-                    : prepararContextoDoPlanejamento(registro, etapaInformada.etapa()))
+                    : materialPlanejado
+                        ? prepararRegistroMaterialPlanejado(registro)
+                        : prepararContextoDoPlanejamento(registro, etapaInformada.etapa()))
                 || !prepararMaterial(registro, null)
                 || (!tarefaProjeto && !prepararProjeto(registro))) {
             return Optional.empty();
@@ -159,6 +171,7 @@ public class RegistroService {
                 etapaInformada.etapa(),
                 Boolean.TRUE.equals(criado.getConcluido()),
                 criado.getDataEstudo());
+        concluirEtapaMaterialSeSolicitado(criado);
         concluirEtapaProjetoSeSolicitado(criado);
         concluirTarefaProjetoSeSolicitado(criado);
         concluirTarefaPlanejamentoSeSolicitado(criado);
@@ -178,9 +191,12 @@ public class RegistroService {
         }
 
         boolean tarefaProjeto = ehRegistroTarefaProjeto(dados);
+        boolean materialPlanejado = ehRegistroMaterialPlanejado(dados);
         EtapaInformada etapaNova = tarefaProjeto
                 ? new EtapaInformada(true, null)
-                : buscarEtapaDoPlanejamento(dados);
+                : materialPlanejado
+                    ? new EtapaInformada(true, null)
+                    : buscarEtapaDoPlanejamento(dados);
 
         if (!etapaNova.valida()) {
             return Optional.empty();
@@ -188,7 +204,9 @@ public class RegistroService {
 
         if (!(tarefaProjeto
                     ? prepararRegistroTarefaProjeto(dados)
-                    : prepararContextoDoPlanejamento(dados, etapaNova.etapa()))
+                    : materialPlanejado
+                        ? prepararRegistroMaterialPlanejado(dados)
+                        : prepararContextoDoPlanejamento(dados, etapaNova.etapa()))
                 || !prepararMaterial(dados, registroExistente.get())
                 || (!tarefaProjeto && !prepararProjeto(dados))) {
             return Optional.empty();
@@ -206,6 +224,8 @@ public class RegistroService {
         registro.setProjetoTarefa(dados.getProjetoTarefa());
         registro.setPlanejamentoMateria(dados.getPlanejamentoMateria());
         registro.setPlanejamentoGrupoAssuntoItem(dados.getPlanejamentoGrupoAssuntoItem());
+        registro.setPlanejamentoMaterialEstudo(dados.getPlanejamentoMaterialEstudo());
+        registro.setPlanejamentoMaterialEtapa(dados.getPlanejamentoMaterialEtapa());
         registro.setTipoRegistro(dados.getTipoRegistro());
         registro.setConcluido(Boolean.TRUE.equals(dados.getConcluido()));
         registro.setPlanejamentoEtapa(etapaNova.etapa());
@@ -225,6 +245,7 @@ public class RegistroService {
                 etapaNova.etapa(),
                 Boolean.TRUE.equals(atualizado.getConcluido()),
                 atualizado.getDataEstudo());
+        concluirEtapaMaterialSeSolicitado(atualizado);
         concluirEtapaProjetoSeSolicitado(atualizado);
         concluirTarefaProjetoSeSolicitado(atualizado);
         concluirTarefaPlanejamentoSeSolicitado(atualizado);
@@ -235,6 +256,11 @@ public class RegistroService {
     private boolean ehRegistroTarefaProjeto(Registro registro) {
         return registro.getTipoRegistro() != null
                 && "TAREFA_PROJETO".equalsIgnoreCase(registro.getTipoRegistro().getCodigo());
+    }
+
+    private boolean ehRegistroMaterialPlanejado(Registro registro) {
+        return registro.getPlanejamentoMaterialEstudo() != null
+                || registro.getPlanejamentoMaterialEtapa() != null;
     }
 
     private boolean prepararRegistroTarefaProjeto(Registro registro) {
@@ -277,6 +303,8 @@ public class RegistroService {
         registro.setPlanejamentoEtapa(null);
         registro.setPlanejamentoMateria(null);
         registro.setPlanejamentoGrupoAssuntoItem(null);
+        registro.setPlanejamentoMaterialEstudo(null);
+        registro.setPlanejamentoMaterialEtapa(null);
         registro.setDiscursiva(null);
         return true;
     }
@@ -319,6 +347,8 @@ public class RegistroService {
         registro.setPlanejamentoEtapa(null);
         registro.setPlanejamentoMateria(null);
         registro.setPlanejamentoGrupoAssuntoItem(null);
+        registro.setPlanejamentoMaterialEstudo(null);
+        registro.setPlanejamentoMaterialEtapa(null);
         registro.setDiscursiva(null);
         return true;
     }
@@ -435,6 +465,8 @@ public class RegistroService {
     private boolean prepararContextoDoPlanejamento(
             Registro registro,
             PlanejamentoItemEtapa etapa) {
+        registro.setPlanejamentoMaterialEstudo(null);
+        registro.setPlanejamentoMaterialEtapa(null);
         if (registro.getPlanejamento() == null) {
             registro.setPlanejamentoMateria(null);
             registro.setPlanejamentoGrupoAssuntoItem(null);
@@ -494,6 +526,87 @@ public class RegistroService {
         registro.setPlanejamentoMateria(materia.get());
         registro.setPlanejamentoGrupoAssuntoItem(item.get());
         return true;
+    }
+
+    private boolean prepararRegistroMaterialPlanejado(Registro registro) {
+        Long planejamentoId = registro.getPlanejamento() != null
+                ? registro.getPlanejamento().getId() : null;
+        Long vinculoId = registro.getPlanejamentoMaterialEstudo() != null
+                ? registro.getPlanejamentoMaterialEstudo().getId() : null;
+        if (planejamentoId == null || vinculoId == null || registro.getCategoria() == null) {
+            return false;
+        }
+
+        PlanejamentoMaterialEstudo vinculo = vinculoMaterialRepository
+                .findByIdAndPlanejamentoId(vinculoId, planejamentoId)
+                .orElse(null);
+        if (vinculo == null) return false;
+
+        PlanejamentoMateria materiaPlanejada = materiaPlanejadaDoVinculo(vinculo);
+        if (materiaPlanejada == null
+                || materiaPlanejada.getPlanejamento() == null
+                || !Boolean.TRUE.equals(materiaPlanejada.getPlanejamento().getAtivo())
+                || !materiaPlanejada.getPlanejamento().getCategoria().getId()
+                        .equals(registro.getCategoria().getId())) {
+            return false;
+        }
+
+        PlanejamentoModoAcompanhamento modo = materiaPlanejada.getPlanejamento()
+                .getModoAcompanhamento();
+        boolean acompanhado = modo == PlanejamentoModoAcompanhamento.MATERIAIS
+                || (modo == PlanejamentoModoAcompanhamento.HIBRIDO
+                    && vinculo.getModo() == PlanejamentoMaterialModo.DIRECIONADO);
+        if (!acompanhado || vinculo.getMaterial() == null
+                || !Boolean.TRUE.equals(vinculo.getMaterial().getAtivo())) {
+            return false;
+        }
+
+        if (vinculo.getTipoRegistro() != null) {
+            if (registro.getTipoRegistro() != null
+                    && registro.getTipoRegistro().getId() != null
+                    && !registro.getTipoRegistro().getId()
+                            .equals(vinculo.getTipoRegistro().getId())) {
+                return false;
+            }
+            registro.setTipoRegistro(vinculo.getTipoRegistro());
+        }
+        if (registro.getTipoRegistro() == null || registro.getTipoRegistro().getId() == null) {
+            return false;
+        }
+
+        PlanejamentoMaterialEtapa etapa = null;
+        if (registro.getPlanejamentoMaterialEtapa() != null) {
+            Long etapaId = registro.getPlanejamentoMaterialEtapa().getId();
+            if (etapaId == null) return false;
+            etapa = etapaMaterialRepository
+                    .findByIdAndPlanejamentoMaterialEstudoId(etapaId, vinculoId)
+                    .orElse(null);
+            if (etapa == null) return false;
+        }
+
+        registro.setPlanejamento(materiaPlanejada.getPlanejamento());
+        registro.setPlanejamentoMateria(materiaPlanejada);
+        registro.setPlanejamentoMaterialEstudo(vinculo);
+        registro.setPlanejamentoMaterialEtapa(etapa);
+        registro.setMaterial(vinculo.getMaterial());
+        registro.setPlanejamentoEtapa(null);
+
+        PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
+        registro.setPlanejamentoGrupoAssuntoItem(item);
+        registro.setMateria(materiaPlanejada.getMateria());
+        registro.setAssunto(item == null ? null : item.getAssunto());
+        return true;
+    }
+
+    private PlanejamentoMateria materiaPlanejadaDoVinculo(
+            PlanejamentoMaterialEstudo vinculo) {
+        if (vinculo.getPlanejamentoMateria() != null) {
+            return vinculo.getPlanejamentoMateria();
+        }
+        PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
+        return item == null || item.getPlanejamentoGrupoAssunto() == null
+                ? null
+                : item.getPlanejamentoGrupoAssunto().getPlanejamentoMateria();
     }
 
     private boolean prepararMaterial(Registro dados, Registro registroExistente) {
@@ -667,6 +780,17 @@ public class RegistroService {
         planejamentoItemEtapaRepository.save(etapa);
     }
 
+    private void concluirEtapaMaterialSeSolicitado(Registro registro) {
+        PlanejamentoMaterialEtapa etapa = registro.getPlanejamentoMaterialEtapa();
+        if (etapa == null || !Boolean.TRUE.equals(registro.getConcluido())
+                || Boolean.TRUE.equals(etapa.getConcluida())) {
+            return;
+        }
+        etapa.setConcluida(true);
+        etapa.setDataConclusao(registro.getDataEstudo());
+        etapaMaterialRepository.save(etapa);
+    }
+
     private boolean prepararDiscursiva(Registro registro) {
         RegistroDiscursiva discursiva = registro.getDiscursiva();
         if (discursiva == null) return true;
@@ -698,6 +822,8 @@ public class RegistroService {
             registro.setPlanejamentoMateria(null);
         }
         registro.setPlanejamentoGrupoAssuntoItem(null);
+        registro.setPlanejamentoMaterialEstudo(null);
+        registro.setPlanejamentoMaterialEtapa(null);
         discursiva.setRegistro(registro);
         return prepararCorrecoes(discursiva);
     }
@@ -797,6 +923,13 @@ public class RegistroService {
     private boolean materiaEAssuntoValidos(Registro registro) {
         if (ehRegistroTarefaProjeto(registro)) {
             return registro.getMateria() == null && registro.getAssunto() == null;
+        }
+        if (ehRegistroMaterialPlanejado(registro)) {
+            return registro.getCategoria() != null
+                    && registro.getPlanejamento() != null
+                    && registro.getPlanejamento().getId() != null
+                    && registro.getPlanejamentoMaterialEstudo() != null
+                    && registro.getPlanejamentoMaterialEstudo().getId() != null;
         }
         if (registro.getDiscursiva() != null) {
             return (registro.getAssunto() == null || registro.getMateria() != null)

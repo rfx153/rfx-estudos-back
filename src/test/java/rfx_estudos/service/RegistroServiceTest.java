@@ -8,6 +8,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.anyLong;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,11 +25,14 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.CorrecaoDiscursiva;
 import rfx_estudos.domain.Materia;
+import rfx_estudos.domain.Material;
 import rfx_estudos.domain.Assunto;
 import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
+import rfx_estudos.domain.PlanejamentoMaterialEtapa;
+import rfx_estudos.domain.PlanejamentoMaterialEstudo;
 import rfx_estudos.domain.PlanejamentoEtapa;
 import rfx_estudos.domain.PlanejamentoTarefa;
 import rfx_estudos.domain.QuestaoDiscursiva;
@@ -46,6 +50,7 @@ import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoItemEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
+import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
 import rfx_estudos.repository.PlanejamentoMateriaRepository;
 import rfx_estudos.repository.PlanejamentoEtapaRepository;
 import rfx_estudos.repository.PlanejamentoTarefaRepository;
@@ -70,6 +75,7 @@ class RegistroServiceTest {
     @Mock private MaterialRepository materialRepository;
     @Mock private MateriaRepository materiaRepository;
     @Mock private PlanejamentoMaterialEstudoRepository vinculoMaterialRepository;
+    @Mock private PlanejamentoMaterialEtapaRepository etapaMaterialRepository;
     @Mock private QuestaoDiscursivaRepository questaoDiscursivaRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
     @Mock private CategoriaService categoriaService;
@@ -457,6 +463,80 @@ class RegistroServiceTest {
         assertThat(criado.getMateria()).isNull();
         assertThat(criado.getAssunto()).isNull();
         verify(planejamentoProjetoService).concluirTarefaPorRegistro(10L, 20L, 21L);
+    }
+
+    @Test
+    void deveRegistrarEtapaDeMaterialPlanejadoSemAssuntoEConcluiLa() {
+        Categoria concurso = new Categoria();
+        concurso.setId(1L);
+        concurso.setNome("CONCURSO");
+        Materia materia = new Materia();
+        materia.setId(10L);
+        Material material = new Material();
+        material.setId(20L);
+        material.setNome("Curso completo");
+        material.setAtivo(true);
+        TipoRegistro tipo = new TipoRegistro();
+        tipo.setId(4L);
+        tipo.setNome("Leitura");
+        tipo.setAtivo(true);
+        Planejamento planejamento = new Planejamento();
+        planejamento.setId(30L);
+        planejamento.setAtivo(true);
+        planejamento.setCategoria(concurso);
+        planejamento.setModoAcompanhamento(PlanejamentoModoAcompanhamento.MATERIAIS);
+        PlanejamentoMateria materiaPlanejada = new PlanejamentoMateria();
+        materiaPlanejada.setId(40L);
+        materiaPlanejada.setPlanejamento(planejamento);
+        materiaPlanejada.setMateria(materia);
+        PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
+        vinculo.setId(50L);
+        vinculo.setPlanejamentoMateria(materiaPlanejada);
+        vinculo.setMaterial(material);
+        vinculo.setTipoRegistro(tipo);
+        PlanejamentoMaterialEtapa etapa = new PlanejamentoMaterialEtapa();
+        etapa.setId(60L);
+        etapa.setPlanejamentoMaterialEstudo(vinculo);
+        etapa.setNome("Módulo 1");
+        etapa.setOrdem(1);
+        etapa.setConcluida(false);
+
+        Registro registro = new Registro();
+        registro.setCategoria(concurso);
+        registro.setTipoRegistro(tipo);
+        Planejamento planejamentoInformado = new Planejamento();
+        planejamentoInformado.setId(30L);
+        registro.setPlanejamento(planejamentoInformado);
+        PlanejamentoMaterialEstudo vinculoInformado = new PlanejamentoMaterialEstudo();
+        vinculoInformado.setId(50L);
+        registro.setPlanejamentoMaterialEstudo(vinculoInformado);
+        PlanejamentoMaterialEtapa etapaInformada = new PlanejamentoMaterialEtapa();
+        etapaInformada.setId(60L);
+        registro.setPlanejamentoMaterialEtapa(etapaInformada);
+        registro.setConcluido(true);
+        registro.setDataEstudo(LocalDate.of(2026, 12, 9));
+
+        when(categoriaService.resolver(1L)).thenReturn(Optional.of(concurso));
+        when(tipoRegistroRepository.findByIdAndAtivoTrue(4L)).thenReturn(Optional.of(tipo));
+        when(vinculoMaterialRepository.findByIdAndPlanejamentoId(50L, 30L))
+                .thenReturn(Optional.of(vinculo));
+        when(etapaMaterialRepository.findByIdAndPlanejamentoMaterialEstudoId(60L, 50L))
+                .thenReturn(Optional.of(etapa));
+        when(materialRepository.findById(20L)).thenReturn(Optional.of(material));
+        when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
+
+        Registro criado = service.criar(registro).orElseThrow();
+
+        assertThat(criado.getPlanejamento()).isSameAs(planejamento);
+        assertThat(criado.getPlanejamentoMateria()).isSameAs(materiaPlanejada);
+        assertThat(criado.getPlanejamentoMaterialEstudo()).isSameAs(vinculo);
+        assertThat(criado.getPlanejamentoMaterialEtapa()).isSameAs(etapa);
+        assertThat(criado.getMaterial()).isSameAs(material);
+        assertThat(criado.getMateria()).isSameAs(materia);
+        assertThat(criado.getAssunto()).isNull();
+        assertThat(etapa.getConcluida()).isTrue();
+        assertThat(etapa.getDataConclusao()).isEqualTo(LocalDate.of(2026, 12, 9));
+        verify(etapaMaterialRepository).save(etapa);
     }
 
     @Test

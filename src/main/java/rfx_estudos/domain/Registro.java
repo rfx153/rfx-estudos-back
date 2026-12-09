@@ -75,6 +75,14 @@ public class Registro {
     @JoinColumn(name = "planejamento_grupo_assunto_item_fk")
     private PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem;
 
+    @ManyToOne
+    @JoinColumn(name = "planejamento_material_estudo_fk")
+    private PlanejamentoMaterialEstudo planejamentoMaterialEstudo;
+
+    @ManyToOne
+    @JoinColumn(name = "planejamento_material_etapa_fk")
+    private PlanejamentoMaterialEtapa planejamentoMaterialEtapa;
+
     @Column(name = "questoes_feitas")
     private Integer questoesFeitas = 0;
 
@@ -163,6 +171,22 @@ public class Registro {
     public void setPlanejamentoGrupoAssuntoItem(
             PlanejamentoGrupoAssuntoItem planejamentoGrupoAssuntoItem) {
         this.planejamentoGrupoAssuntoItem = planejamentoGrupoAssuntoItem;
+    }
+
+    public PlanejamentoMaterialEstudo getPlanejamentoMaterialEstudo() {
+        return planejamentoMaterialEstudo;
+    }
+    public void setPlanejamentoMaterialEstudo(
+            PlanejamentoMaterialEstudo planejamentoMaterialEstudo) {
+        this.planejamentoMaterialEstudo = planejamentoMaterialEstudo;
+    }
+
+    public PlanejamentoMaterialEtapa getPlanejamentoMaterialEtapa() {
+        return planejamentoMaterialEtapa;
+    }
+    public void setPlanejamentoMaterialEtapa(
+            PlanejamentoMaterialEtapa planejamentoMaterialEtapa) {
+        this.planejamentoMaterialEtapa = planejamentoMaterialEtapa;
     }
 
     public Integer getQuestoesFeitas() { return questoesFeitas; }
