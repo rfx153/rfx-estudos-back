@@ -31,6 +31,10 @@ public class PlanejamentoMaterialEstudo {
     private Material material;
 
     @ManyToOne
+    @JoinColumn(name = "planejamento_fk")
+    private Planejamento planejamento;
+
+    @ManyToOne
     @JoinColumn(name = "planejamento_materia_fk")
     private PlanejamentoMateria planejamentoMateria;
 
@@ -60,6 +64,9 @@ public class PlanejamentoMaterialEstudo {
 
     public Material getMaterial() { return material; }
     public void setMaterial(Material material) { this.material = material; }
+
+    public Planejamento getPlanejamento() { return planejamento; }
+    public void setPlanejamento(Planejamento planejamento) { this.planejamento = planejamento; }
 
     public PlanejamentoMateria getPlanejamentoMateria() { return planejamentoMateria; }
     public void setPlanejamentoMateria(PlanejamentoMateria planejamentoMateria) {

@@ -46,6 +46,30 @@ public class PlanejamentoMaterialController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @PostMapping("/{planejamentoId}/materiais")
+    public ResponseEntity<PlanejamentoMaterialDTO> vincularNoPlanejamento(
+            @PathVariable Long planejamentoId,
+            @RequestBody MaterialVinculoRequestDTO dados) {
+        if (dados == null || dados.getMaterialId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return service.vincularNoPlanejamento(
+                        planejamentoId,
+                        dados.getMaterialId(),
+                        dados.getTipoRegistroId())
+                .map(vinculo -> ResponseEntity.status(HttpStatus.CREATED).body(vinculo))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{planejamentoId}/materiais/{vinculoId}")
+    public ResponseEntity<Void> removerDoPlanejamento(
+            @PathVariable Long planejamentoId,
+            @PathVariable Long vinculoId) {
+        return service.removerDoPlanejamento(planejamentoId, vinculoId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
     @PutMapping("/{planejamentoId}/materiais/{vinculoId}/modo")
     public ResponseEntity<PlanejamentoMaterialDTO> atualizarModo(
             @PathVariable Long planejamentoId,

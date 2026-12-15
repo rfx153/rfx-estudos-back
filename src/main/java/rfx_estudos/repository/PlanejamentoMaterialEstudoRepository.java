@@ -19,6 +19,7 @@ public interface PlanejamentoMaterialEstudoRepository
             join fetch vinculo.material material
             left join fetch material.tipoMaterial
             left join fetch vinculo.tipoRegistro
+            left join fetch vinculo.planejamento planejamento
             left join fetch vinculo.planejamentoMateria materiaPlanejada
             left join fetch materiaPlanejada.materia
             left join fetch vinculo.planejamentoGrupoAssuntoItem item
@@ -27,7 +28,8 @@ public interface PlanejamentoMaterialEstudoRepository
             left join fetch grupo.planejamentoMateria materiaDoItem
             left join fetch materiaDoItem.materia
             left join fetch vinculo.etapas
-            where materiaPlanejada.planejamento.id = :planejamentoId
+            where planejamento.id = :planejamentoId
+               or materiaPlanejada.planejamento.id = :planejamentoId
                or materiaDoItem.planejamento.id = :planejamentoId
             order by materiaPlanejada.ordem, materiaDoItem.ordem, material.nome
             """)
@@ -73,6 +75,8 @@ public interface PlanejamentoMaterialEstudoRepository
             @Param("planejamentoMateriaId") Long planejamentoMateriaId,
             @Param("itemId") Long itemId);
 
+    boolean existsByPlanejamentoIdAndMaterialId(Long planejamentoId, Long materialId);
+
     boolean existsByPlanejamentoMateriaIdAndMaterialId(
             Long planejamentoMateriaId,
             Long materialId);
@@ -106,12 +110,14 @@ public interface PlanejamentoMaterialEstudoRepository
             from PlanejamentoMaterialEstudo vinculo
             left join fetch vinculo.etapas
             left join fetch vinculo.tipoRegistro
+            left join vinculo.planejamento planejamento
             left join vinculo.planejamentoMateria materiaPlanejada
             left join vinculo.planejamentoGrupoAssuntoItem item
             left join item.planejamentoGrupoAssunto grupo
             left join grupo.planejamentoMateria materiaDoItem
             where vinculo.id = :vinculoId
-              and (materiaPlanejada.planejamento.id = :planejamentoId
+              and (planejamento.id = :planejamentoId
+                   or materiaPlanejada.planejamento.id = :planejamentoId
                    or materiaDoItem.planejamento.id = :planejamentoId)
             """)
     Optional<PlanejamentoMaterialEstudo> findByIdAndPlanejamentoId(

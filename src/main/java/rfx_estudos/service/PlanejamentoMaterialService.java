@@ -64,6 +64,30 @@ public class PlanejamentoMaterialService {
                 .toList());
     }
 
+    @Transactional
+    public Optional<PlanejamentoMaterialDTO> vincularNoPlanejamento(
+            Long planejamentoId,
+            Long materialId,
+            Long tipoRegistroId) {
+        var planejamento = planejamentoRepository.findById(planejamentoId);
+        Optional<Material> material = materialRepository.findByIdAndAtivoTrue(materialId);
+        Optional<TipoRegistro> tipoRegistro = buscarTipoRegistro(tipoRegistroId);
+        if (planejamento.isEmpty()
+                || material.isEmpty()
+                || (tipoRegistroId != null && tipoRegistro.isEmpty())) return Optional.empty();
+
+        if (vinculoRepository.existsByPlanejamentoIdAndMaterialId(planejamentoId, materialId)) {
+            throw new PlanejamentoConflitoException("Material ja vinculado ao planejamento");
+        }
+
+        PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
+        vinculo.setPlanejamento(planejamento.get());
+        vinculo.setMaterial(material.get());
+        vinculo.setTipoRegistro(tipoRegistro.orElse(null));
+        aplicarModoInicial(vinculo);
+        return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
+    }
+
     @Transactional(readOnly = true)
     public Optional<List<PlanejamentoMaterialDTO>> listarDaMateria(
             Long planejamentoId,
@@ -145,6 +169,17 @@ public class PlanejamentoMaterialService {
         vinculo.setTipoRegistro(tipoRegistro.orElse(null));
         aplicarModoInicial(vinculo);
         return Optional.of(PlanejamentoMaterialDTO.from(vinculoRepository.save(vinculo)));
+    }
+
+    @Transactional
+    public boolean removerDoPlanejamento(Long planejamentoId, Long vinculoId) {
+        return vinculoRepository.findByIdAndPlanejamentoId(vinculoId, planejamentoId)
+                .filter(vinculo -> vinculo.getPlanejamento() != null)
+                .map(vinculo -> {
+                    vinculoRepository.delete(vinculo);
+                    return true;
+                })
+                .orElse(false);
     }
 
     @Transactional
@@ -371,6 +406,9 @@ public class PlanejamentoMaterialService {
 
     private PlanejamentoModoAcompanhamento modoDoPlanejamento(
             PlanejamentoMaterialEstudo vinculo) {
+        if (vinculo.getPlanejamento() != null) {
+            return vinculo.getPlanejamento().getModoAcompanhamento();
+        }
         if (vinculo.getPlanejamentoMateria() != null) {
             return vinculo.getPlanejamentoMateria().getPlanejamento().getModoAcompanhamento();
         }

@@ -19,6 +19,7 @@ import rfx_estudos.domain.PlanejamentoItemEtapa;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.CorrecaoDiscursiva;
 import rfx_estudos.domain.Material;
+import rfx_estudos.domain.Planejamento;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMateria;
 import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
@@ -543,16 +544,16 @@ public class RegistroService {
         if (vinculo == null) return false;
 
         PlanejamentoMateria materiaPlanejada = materiaPlanejadaDoVinculo(vinculo);
-        if (materiaPlanejada == null
-                || materiaPlanejada.getPlanejamento() == null
-                || !Boolean.TRUE.equals(materiaPlanejada.getPlanejamento().getAtivo())
-                || !materiaPlanejada.getPlanejamento().getCategoria().getId()
-                        .equals(registro.getCategoria().getId())) {
+        Planejamento planejamento = materiaPlanejada != null
+                ? materiaPlanejada.getPlanejamento()
+                : vinculo.getPlanejamento();
+        if (planejamento == null
+                || !Boolean.TRUE.equals(planejamento.getAtivo())
+                || !planejamento.getCategoria().getId().equals(registro.getCategoria().getId())) {
             return false;
         }
 
-        PlanejamentoModoAcompanhamento modo = materiaPlanejada.getPlanejamento()
-                .getModoAcompanhamento();
+        PlanejamentoModoAcompanhamento modo = planejamento.getModoAcompanhamento();
         boolean acompanhado = modo == PlanejamentoModoAcompanhamento.MATERIAIS
                 || (modo == PlanejamentoModoAcompanhamento.HIBRIDO
                     && vinculo.getModo() == PlanejamentoMaterialModo.DIRECIONADO);
@@ -584,17 +585,44 @@ public class RegistroService {
             if (etapa == null) return false;
         }
 
-        registro.setPlanejamento(materiaPlanejada.getPlanejamento());
+        PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
+        if (item == null && registro.getPlanejamentoGrupoAssuntoItem() != null
+                && registro.getPlanejamentoGrupoAssuntoItem().getId() != null) {
+            item = itemRepository.findById(registro.getPlanejamentoGrupoAssuntoItem().getId())
+                    .orElse(null);
+            if (item == null) return false;
+        }
+
+        if (materiaPlanejada == null && registro.getPlanejamentoMateria() != null
+                && registro.getPlanejamentoMateria().getId() != null) {
+            materiaPlanejada = planejamentoMateriaRepository.findByIdAndPlanejamentoId(
+                    registro.getPlanejamentoMateria().getId(), planejamentoId).orElse(null);
+            if (materiaPlanejada == null) return false;
+        }
+        if (item != null) {
+            PlanejamentoMateria materiaDoItem = item.getPlanejamentoGrupoAssunto()
+                    .getPlanejamentoMateria();
+            if (!materiaDoItem.getPlanejamento().getId().equals(planejamentoId)
+                    || (materiaPlanejada != null
+                        && !materiaDoItem.getId().equals(materiaPlanejada.getId()))) {
+                return false;
+            }
+            materiaPlanejada = materiaDoItem;
+        }
+
+        registro.setPlanejamento(planejamento);
         registro.setPlanejamentoMateria(materiaPlanejada);
         registro.setPlanejamentoMaterialEstudo(vinculo);
         registro.setPlanejamentoMaterialEtapa(etapa);
         registro.setMaterial(vinculo.getMaterial());
         registro.setPlanejamentoEtapa(null);
-
-        PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
         registro.setPlanejamentoGrupoAssuntoItem(item);
-        registro.setMateria(materiaPlanejada.getMateria());
-        registro.setAssunto(item == null ? null : item.getAssunto());
+        if (materiaPlanejada != null) {
+            registro.setMateria(materiaPlanejada.getMateria());
+        }
+        if (item != null) {
+            registro.setAssunto(item.getAssunto());
+        }
         return true;
     }
 

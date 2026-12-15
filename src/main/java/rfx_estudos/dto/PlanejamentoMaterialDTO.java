@@ -26,6 +26,7 @@ public record PlanejamentoMaterialDTO(
     public static PlanejamentoMaterialDTO from(PlanejamentoMaterialEstudo vinculo) {
         PlanejamentoGrupoAssuntoItem item = vinculo.getPlanejamentoGrupoAssuntoItem();
         PlanejamentoMateria materiaPlanejada = vinculo.getPlanejamentoMateria();
+        boolean global = vinculo.getPlanejamento() != null;
 
         if (materiaPlanejada == null && item != null) {
             materiaPlanejada = item.getPlanejamentoGrupoAssunto().getPlanejamentoMateria();
@@ -34,7 +35,7 @@ public record PlanejamentoMaterialDTO(
         return new PlanejamentoMaterialDTO(
                 vinculo.getId(),
                 vinculo.getMaterial(),
-                item == null ? "MATERIA" : "ASSUNTO",
+                global ? "PLANEJAMENTO" : item == null ? "MATERIA" : "ASSUNTO",
                 materiaPlanejada == null ? null : materiaPlanejada.getId(),
                 materiaPlanejada == null ? null : materiaPlanejada.getMateria().getNome(),
                 item == null ? null : item.getId(),
@@ -47,9 +48,11 @@ public record PlanejamentoMaterialDTO(
     }
 
     private static boolean acompanhamentoPorEtapas(PlanejamentoMaterialEstudo vinculo) {
-        PlanejamentoModoAcompanhamento modoPlanejamento = vinculo.getPlanejamentoMateria() != null
-                ? vinculo.getPlanejamentoMateria().getPlanejamento().getModoAcompanhamento()
-                : vinculo.getPlanejamentoGrupoAssuntoItem()
+        PlanejamentoModoAcompanhamento modoPlanejamento = vinculo.getPlanejamento() != null
+                ? vinculo.getPlanejamento().getModoAcompanhamento()
+                : vinculo.getPlanejamentoMateria() != null
+                    ? vinculo.getPlanejamentoMateria().getPlanejamento().getModoAcompanhamento()
+                    : vinculo.getPlanejamentoGrupoAssuntoItem()
                         .getPlanejamentoGrupoAssunto()
                         .getPlanejamentoMateria()
                         .getPlanejamento()
