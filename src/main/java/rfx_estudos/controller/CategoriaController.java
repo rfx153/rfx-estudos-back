@@ -39,6 +39,7 @@ public class CategoriaController {
 
         Categoria categoria = new Categoria();
         categoria.setNome(nome);
+        categoria.setDescricao(normalizarDescricao(dados.getDescricao()));
         categoria.setAtivo(true);
         String cor = dados.getCor() == null ? COR_PADRAO : normalizarCor(dados.getCor());
         if (cor == null) return ResponseEntity.badRequest().build();
@@ -68,6 +69,9 @@ public class CategoriaController {
                         return ResponseEntity.status(409).<Categoria>build();
                     }
                     categoria.setNome(nome);
+                    if (dados.getDescricao() != null) {
+                        categoria.setDescricao(normalizarDescricao(dados.getDescricao()));
+                    }
                     if (dados.getAtivo() != null) {
                         categoria.setAtivo(dados.getAtivo());
                     }
@@ -107,5 +111,9 @@ public class CategoriaController {
         if (cor == null) return null;
         String normalizada = cor.trim().toUpperCase();
         return normalizada.matches("^#[0-9A-F]{6}$") ? normalizada : null;
+    }
+
+    private String normalizarDescricao(String descricao) {
+        return descricao == null || descricao.isBlank() ? null : descricao.trim();
     }
 }

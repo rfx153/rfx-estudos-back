@@ -13,6 +13,9 @@ public class Categoria {
     @Column(nullable = false, length = 100, unique = true)
     private String nome;
 
+    @Column(columnDefinition = "TEXT")
+    private String descricao;
+
     @Column(nullable = false)
     private Boolean ativo = true;
 
@@ -26,6 +29,9 @@ public class Categoria {
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
+
+    public String getDescricao() { return descricao; }
+    public void setDescricao(String descricao) { this.descricao = descricao; }
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
