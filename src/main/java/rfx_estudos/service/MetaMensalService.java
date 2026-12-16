@@ -40,7 +40,12 @@ public class MetaMensalService {
                         meta.getCategoriaCor(),
                         meta.getMesReferencia(),
                         meta.getMetaMinutos(),
-                        meta.getTempoRealizadoMinutos()))
+                        meta.getMetaQuestoes(),
+                        meta.getMetaPercentualAcertos(),
+                        meta.getTempoRealizadoMinutos(),
+                        meta.getQuestoesRealizadas(),
+                        meta.getQuestoesAcertadas(),
+                        meta.getPercentualAcertosRealizado()))
                 .toList();
     }
 
@@ -93,10 +98,14 @@ public class MetaMensalService {
     }
 
     private boolean dadosValidos(MetaMensalDTO dados) {
-        return dados != null
-                && mesValido(dados.getMesReferencia())
-                && dados.getMetaMinutos() != null
-                && dados.getMetaMinutos() > 0;
+        if (dados == null || !mesValido(dados.getMesReferencia())) return false;
+        Integer minutos = dados.getMetaMinutos();
+        Integer questoes = dados.getMetaQuestoes();
+        Integer percentual = dados.getMetaPercentualAcertos();
+        return (minutos == null || minutos > 0)
+                && (questoes == null || questoes > 0)
+                && (percentual == null || (percentual >= 1 && percentual <= 100))
+                && (minutos != null || questoes != null || percentual != null);
     }
 
     private boolean mesValido(LocalDate mesReferencia) {
@@ -107,5 +116,7 @@ public class MetaMensalService {
         meta.setCategoria(categoria);
         meta.setMesReferencia(dados.getMesReferencia());
         meta.setMetaMinutos(dados.getMetaMinutos());
+        meta.setMetaQuestoes(dados.getMetaQuestoes());
+        meta.setMetaPercentualAcertos(dados.getMetaPercentualAcertos());
     }
 }

@@ -31,8 +31,14 @@ public class MetaSemanal {
     @Column(name = "inicio_semana", nullable = false)
     private LocalDate inicioSemana;
 
-    @Column(name = "meta_minutos", nullable = false)
+    @Column(name = "meta_minutos")
     private Integer metaMinutos;
+
+    @Column(name = "meta_questoes")
+    private Integer metaQuestoes;
+
+    @Column(name = "meta_percentual_acertos")
+    private Integer metaPercentualAcertos;
 
     public MetaSemanal() {}
 
@@ -47,4 +53,10 @@ public class MetaSemanal {
 
     public Integer getMetaMinutos() { return metaMinutos; }
     public void setMetaMinutos(Integer metaMinutos) { this.metaMinutos = metaMinutos; }
+
+    public Integer getMetaQuestoes() { return metaQuestoes; }
+    public void setMetaQuestoes(Integer metaQuestoes) { this.metaQuestoes = metaQuestoes; }
+
+    public Integer getMetaPercentualAcertos() { return metaPercentualAcertos; }
+    public void setMetaPercentualAcertos(Integer metaPercentualAcertos) { this.metaPercentualAcertos = metaPercentualAcertos; }
 }

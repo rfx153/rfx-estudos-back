@@ -9,4 +9,9 @@ public record MetaSemanalResumoDTO(
         String categoriaCor,
         LocalDate inicioSemana,
         Integer metaMinutos,
-        Long tempoRealizadoMinutos) {}
+        Integer metaQuestoes,
+        Integer metaPercentualAcertos,
+        Long tempoRealizadoMinutos,
+        Long questoesRealizadas,
+        Long questoesAcertadas,
+        Integer percentualAcertosRealizado) {}

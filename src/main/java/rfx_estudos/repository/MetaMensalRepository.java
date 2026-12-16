@@ -23,8 +23,17 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
                    c.cor AS "categoriaCor",
                    mm.mes_referencia AS "mesReferencia",
                    mm.meta_minutos AS "metaMinutos",
+                   mm.meta_questoes AS "metaQuestoes",
+                   mm.meta_percentual_acertos AS "metaPercentualAcertos",
                    COALESCE(SUM(EXTRACT(EPOCH FROM r.tempo_estudado) / 60), 0)::BIGINT
-                       AS "tempoRealizadoMinutos"
+                       AS "tempoRealizadoMinutos",
+                   COALESCE(SUM(r.questoes_feitas), 0)::BIGINT AS "questoesRealizadas",
+                   COALESCE(SUM(r.questoes_acertadas), 0)::BIGINT AS "questoesAcertadas",
+                   CASE WHEN COALESCE(SUM(r.questoes_feitas), 0) > 0
+                       THEN ROUND(COALESCE(SUM(r.questoes_acertadas), 0)::numeric * 100
+                           / SUM(r.questoes_feitas))::INTEGER
+                       ELSE NULL
+                   END AS "percentualAcertosRealizado"
               FROM metas_mensais mm
               JOIN categorias c ON c.id = mm.categoria_fk
               LEFT JOIN registros r
@@ -33,7 +42,8 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
                AND r.data_estudo < (mm.mes_referencia + INTERVAL '1 month')
              WHERE mm.mes_referencia = :mesReferencia
                AND (:categoriaId IS NULL OR mm.categoria_fk = :categoriaId)
-             GROUP BY mm.id, c.id, c.nome, c.cor, mm.mes_referencia, mm.meta_minutos
+             GROUP BY mm.id, c.id, c.nome, c.cor, mm.mes_referencia, mm.meta_minutos,
+                      mm.meta_questoes, mm.meta_percentual_acertos
              ORDER BY c.nome
             """, nativeQuery = true)
     List<ResumoMetaMensalProjection> resumir(
@@ -47,6 +57,11 @@ public interface MetaMensalRepository extends JpaRepository<MetaMensal, Long> {
         String getCategoriaCor();
         LocalDate getMesReferencia();
         Integer getMetaMinutos();
+        Integer getMetaQuestoes();
+        Integer getMetaPercentualAcertos();
         Long getTempoRealizadoMinutos();
+        Long getQuestoesRealizadas();
+        Long getQuestoesAcertadas();
+        Integer getPercentualAcertosRealizado();
     }
 }

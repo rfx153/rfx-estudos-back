@@ -9,4 +9,9 @@ public record MetaDiariaResumoDTO(
         String categoriaCor,
         LocalDate data,
         Integer metaMinutos,
-        Long tempoRealizadoMinutos) {}
+        Integer metaQuestoes,
+        Integer metaPercentualAcertos,
+        Long tempoRealizadoMinutos,
+        Long questoesRealizadas,
+        Long questoesAcertadas,
+        Integer percentualAcertosRealizado) {}

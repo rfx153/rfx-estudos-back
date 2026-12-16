@@ -41,7 +41,12 @@ public class MetaSemanalService {
                         meta.getCategoriaCor(),
                         meta.getInicioSemana(),
                         meta.getMetaMinutos(),
-                        meta.getTempoRealizadoMinutos()))
+                        meta.getMetaQuestoes(),
+                        meta.getMetaPercentualAcertos(),
+                        meta.getTempoRealizadoMinutos(),
+                        meta.getQuestoesRealizadas(),
+                        meta.getQuestoesAcertadas(),
+                        meta.getPercentualAcertosRealizado()))
                 .toList();
     }
 
@@ -100,10 +105,14 @@ public class MetaSemanalService {
     }
 
     private boolean dadosValidos(MetaSemanalDTO dados) {
-        return dados != null
-                && inicioSemanaValido(dados.getInicioSemana())
-                && dados.getMetaMinutos() != null
-                && dados.getMetaMinutos() > 0;
+        if (dados == null || !inicioSemanaValido(dados.getInicioSemana())) return false;
+        Integer minutos = dados.getMetaMinutos();
+        Integer questoes = dados.getMetaQuestoes();
+        Integer percentual = dados.getMetaPercentualAcertos();
+        return (minutos == null || minutos > 0)
+                && (questoes == null || questoes > 0)
+                && (percentual == null || (percentual >= 1 && percentual <= 100))
+                && (minutos != null || questoes != null || percentual != null);
     }
 
     private boolean inicioSemanaValido(LocalDate inicioSemana) {
@@ -114,5 +123,7 @@ public class MetaSemanalService {
         meta.setCategoria(categoria);
         meta.setInicioSemana(dados.getInicioSemana());
         meta.setMetaMinutos(dados.getMetaMinutos());
+        meta.setMetaQuestoes(dados.getMetaQuestoes());
+        meta.setMetaPercentualAcertos(dados.getMetaPercentualAcertos());
     }
 }

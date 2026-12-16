@@ -43,7 +43,12 @@ public class MetaDiariaService {
                         meta.getCategoriaCor(),
                         meta.getData(),
                         meta.getMetaMinutos(),
-                        meta.getTempoRealizadoMinutos()))
+                        meta.getMetaQuestoes(),
+                        meta.getMetaPercentualAcertos(),
+                        meta.getTempoRealizadoMinutos(),
+                        meta.getQuestoesRealizadas(),
+                        meta.getQuestoesAcertadas(),
+                        meta.getPercentualAcertosRealizado()))
                 .toList();
     }
 
@@ -100,15 +105,21 @@ public class MetaDiariaService {
     }
 
     private boolean dadosValidos(MetaDiariaDTO dados) {
-        return dados != null
-                && dados.getData() != null
-                && dados.getMetaMinutos() != null
-                && dados.getMetaMinutos() > 0;
+        if (dados == null || dados.getData() == null) return false;
+        Integer minutos = dados.getMetaMinutos();
+        Integer questoes = dados.getMetaQuestoes();
+        Integer percentual = dados.getMetaPercentualAcertos();
+        return (minutos == null || minutos > 0)
+                && (questoes == null || questoes > 0)
+                && (percentual == null || (percentual >= 1 && percentual <= 100))
+                && (minutos != null || questoes != null || percentual != null);
     }
 
     private void preencher(MetaDiaria meta, Categoria categoria, MetaDiariaDTO dados) {
         meta.setCategoria(categoria);
         meta.setData(dados.getData());
         meta.setMetaMinutos(dados.getMetaMinutos());
+        meta.setMetaQuestoes(dados.getMetaQuestoes());
+        meta.setMetaPercentualAcertos(dados.getMetaPercentualAcertos());
     }
 }

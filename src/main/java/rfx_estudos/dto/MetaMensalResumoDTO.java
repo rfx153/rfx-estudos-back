@@ -9,4 +9,9 @@ public record MetaMensalResumoDTO(
         String categoriaCor,
         LocalDate mesReferencia,
         Integer metaMinutos,
-        Long tempoRealizadoMinutos) {}
+        Integer metaQuestoes,
+        Integer metaPercentualAcertos,
+        Long tempoRealizadoMinutos,
+        Long questoesRealizadas,
+        Long questoesAcertadas,
+        Integer percentualAcertosRealizado) {}
