@@ -64,6 +64,14 @@ curl -i http://localhost:8080/api/ping
 
 O endpoint deve responder com o status HTTP `204`.
 
+O acesso aos demais endpoints exige o usuário e a senha configurados em
+`RFX_AUTH_USERNAME` e `RFX_AUTH_PASSWORD`. Defina valores próprios no `.env`
+antes de iniciar o backend. Em produção, configure as mesmas variáveis no
+serviço de hospedagem e use HTTPS.
+
+No perfil local, a origem do front-end é `http://localhost:4200` por padrão.
+Se o Angular estiver usando outra porta, ajuste `FRONTEND_LOCAL_URL` no `.env`.
+
 ## Execuções seguintes
 
 Depois da primeira configuração, normalmente bastam estes comandos:
@@ -105,6 +113,9 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/rfx_estudos
 SPRING_DATASOURCE_USERNAME=rfx_estudos
 SPRING_DATASOURCE_PASSWORD=rfx_estudos
 SPRING_FLYWAY_ENABLED=true
+RFX_AUTH_USERNAME=rfx
+RFX_AUTH_PASSWORD=troque-por-uma-senha-forte
+FRONTEND_LOCAL_URL=http://localhost:4200
 ```
 
 O banco executado pelo Compose usa:
