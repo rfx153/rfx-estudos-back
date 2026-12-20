@@ -399,11 +399,12 @@ public class RegistroService {
         Long planejamentoId = registro.getPlanejamento() != null
                 ? registro.getPlanejamento().getId()
                 : null;
+        Long usuarioId = usuarioAtual.id();
         List<CicloItem> itens = cicloItemRepository.buscarPendentesDoRegistro(
                 registro.getMateria().getId(),
                 planejamentoId,
                 registro.getCategoria().getId(),
-                usuarioAtual.id());
+                usuarioId);
         List<CicloItem> primeirosPorCiclo = itens.stream()
                 .collect(Collectors.toMap(
                         item -> item.getCiclo().getId(),
@@ -416,8 +417,9 @@ public class RegistroService {
                 .toList();
         List<CicloItem> itensParaMarcar = primeirosPorCiclo.stream()
                 .filter(item -> cicloItemRepository
-                        .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(
-                                item.getCiclo().getId())
+                        .buscarUltimoConcluidoDoUsuario(
+                                item.getCiclo().getId(),
+                                usuarioId)
                         .map(ultimo -> !mesmaAtividade(ultimo, item, registro))
                         .orElse(true))
                 .toList();

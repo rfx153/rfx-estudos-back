@@ -25,7 +25,24 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
     Optional<CicloItem> findByIdAndCicloId(Long id, Long cicloId);
 
     @EntityGraph(attributePaths = {"materia", "planejamentoGrupoMateria", "registroConclusao"})
-    Optional<CicloItem> findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(Long cicloId);
+    @Query(value = """
+            SELECT ci.*
+              FROM ciclo_itens ci
+              LEFT JOIN registros registro
+                ON registro.id = ci.registro_conclusao_fk
+             WHERE ci.ciclo_fk = :cicloId
+               AND ci.usuario_fk = :usuarioId
+               AND ci.concluido_em IS NOT NULL
+               AND (
+                    ci.registro_conclusao_fk IS NULL
+                    OR registro.usuario_fk = :usuarioId
+               )
+             ORDER BY ci.concluido_em DESC, ci.id DESC
+             LIMIT 1
+            """, nativeQuery = true)
+    Optional<CicloItem> buscarUltimoConcluidoDoUsuario(
+            @Param("cicloId") Long cicloId,
+            @Param("usuarioId") Long usuarioId);
 
     boolean existsByCicloIdAndMateriaId(Long cicloId, Long materiaId);
 

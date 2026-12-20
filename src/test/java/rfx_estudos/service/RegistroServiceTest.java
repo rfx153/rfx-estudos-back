@@ -160,7 +160,7 @@ class RegistroServiceTest {
         when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L, 99L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
-                .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
+                .buscarUltimoConcluidoDoUsuario(1L, 99L))
                 .thenReturn(Optional.of(ultimoBloco));
 
         service.criar(registro).orElseThrow();
@@ -189,7 +189,7 @@ class RegistroServiceTest {
         when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L, 99L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
-                .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
+                .buscarUltimoConcluidoDoUsuario(1L, 99L))
                 .thenReturn(Optional.of(ultimoPortugues));
 
         service.criar(registro).orElseThrow();
