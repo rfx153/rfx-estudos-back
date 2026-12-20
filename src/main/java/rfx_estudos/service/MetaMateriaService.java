@@ -14,6 +14,7 @@ import rfx_estudos.dto.MetaMateriaDTO;
 import rfx_estudos.dto.MetaMateriaResumoDTO;
 import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.MetaMateriaRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class MetaMateriaService {
@@ -21,14 +22,17 @@ public class MetaMateriaService {
     private final MetaMateriaRepository metaMateriaRepository;
     private final MateriaRepository materiaRepository;
     private final CategoriaService categoriaService;
+    private final UsuarioAtual usuarioAtual;
 
     public MetaMateriaService(
             MetaMateriaRepository metaMateriaRepository,
             MateriaRepository materiaRepository,
-            CategoriaService categoriaService) {
+            CategoriaService categoriaService,
+            UsuarioAtual usuarioAtual) {
         this.metaMateriaRepository = metaMateriaRepository;
         this.materiaRepository = materiaRepository;
         this.categoriaService = categoriaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +113,8 @@ public class MetaMateriaService {
         }
 
         long multiplicador = mensal ? 4L : 1L;
-        return metaMateriaRepository.resumirPorPeriodo(inicio, fim, categoriaId).stream()
+        return metaMateriaRepository.resumirPorPeriodo(
+                inicio, fim, categoriaId, usuarioAtual.id()).stream()
                 .map(meta -> new MetaMateriaResumoDTO(
                         meta.getId(),
                         meta.getCategoriaId(),

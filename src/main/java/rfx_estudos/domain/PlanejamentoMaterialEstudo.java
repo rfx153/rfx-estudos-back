@@ -20,7 +20,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "planejamento_materiais_estudo")
-public class PlanejamentoMaterialEstudo {
+public class PlanejamentoMaterialEstudo extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

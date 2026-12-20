@@ -62,6 +62,7 @@ import rfx_estudos.repository.ProjetoRepository;
 import rfx_estudos.repository.ProjetoEtapaRepository;
 import rfx_estudos.repository.ProjetoEtapaHistoricoRepository;
 import rfx_estudos.repository.ProjetoTarefaRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroServiceTest {
@@ -87,6 +88,7 @@ class RegistroServiceTest {
     @Mock private PlanejamentoTarefaRepository planejamentoTarefaRepository;
     @Mock private PlanejamentoProjetoService planejamentoProjetoService;
     @Mock private TarefaDiariaService tarefaDiariaService;
+    @Mock private UsuarioAtual usuarioAtual;
 
     @InjectMocks private RegistroService service;
 
@@ -98,6 +100,7 @@ class RegistroServiceTest {
         lenient().when(categoriaService.resolver(null)).thenReturn(Optional.of(concurso));
         lenient().when(materiaRepository.existsByIdAndCategoriasId(anyLong(), anyLong()))
                 .thenReturn(true);
+        lenient().when(usuarioAtual.id()).thenReturn(99L);
     }
 
     @Test
@@ -114,7 +117,7 @@ class RegistroServiceTest {
         CicloItem matematicaOutroCiclo = item(ciclo(2L), 2);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L, 99L))
                 .thenReturn(List.of(
                         segundaMatematica,
                         primeiraMatematica,
@@ -154,7 +157,7 @@ class RegistroServiceTest {
         proximaMatematica.setMateria(matematica);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L, 99L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
                 .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))
@@ -183,7 +186,7 @@ class RegistroServiceTest {
         proximaMatematica.setMateria(matematica);
 
         when(registroRepository.saveAndFlush(registro)).thenReturn(registro);
-        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L))
+        when(cicloItemRepository.buscarPendentesDoRegistro(10L, null, 1L, 99L))
                 .thenReturn(List.of(proximaMatematica));
         when(cicloItemRepository
                 .findFirstByCicloIdAndConcluidoEmIsNotNullOrderByConcluidoEmDescIdDesc(1L))

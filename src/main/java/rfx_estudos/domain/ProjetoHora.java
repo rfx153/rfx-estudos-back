@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity @Table(name = "projeto_horas")
-public class ProjetoHora {
+public class ProjetoHora extends EntidadeDoUsuario {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @JsonIgnore @ManyToOne(optional = false) @JoinColumn(name = "projeto_fk", nullable = false) private Projeto projeto;
     @Column(nullable = false) private LocalDate data;

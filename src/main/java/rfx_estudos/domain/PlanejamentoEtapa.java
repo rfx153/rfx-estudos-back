@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "planejamento_etapas")
-public class PlanejamentoEtapa {
+public class PlanejamentoEtapa extends EntidadeDoUsuario {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @JsonIgnore @ManyToOne(optional = false) @JoinColumn(name = "planejamento_fk", nullable = false)

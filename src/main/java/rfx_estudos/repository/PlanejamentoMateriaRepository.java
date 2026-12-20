@@ -67,18 +67,23 @@ public interface PlanejamentoMateriaRepository extends JpaRepository<Planejament
                 LIMIT 1
             ) destino ON TRUE
             WHERE planejamento_materia.planejamento_fk = :planejamentoId
+              AND planejamento_materia.usuario_fk = :usuarioId
+              AND planejamento.usuario_fk = :usuarioId
+              AND materia.usuario_fk = :usuarioId
               AND planejamento_materia.materia_fk = (
                   SELECT assunto.materia_fk
                   FROM assuntos assunto
                   WHERE assunto.id = :assuntoId
                     AND assunto.ativo = TRUE
+                    AND assunto.usuario_fk = :usuarioId
               )
             ORDER BY planejamento_materia.ordem NULLS LAST, planejamento_materia.id
             """, nativeQuery = true)
     List<PlanejamentoDestinoRegistroLinhaDTO> buscarDestinosRegistro(
             @Param("planejamentoId") Long planejamentoId,
             @Param("assuntoId") Long assuntoId,
-            @Param("tipoRegistroId") Long tipoRegistroId);
+            @Param("tipoRegistroId") Long tipoRegistroId,
+            @Param("usuarioId") Long usuarioId);
 
     boolean existsByPlanejamentoGrupoMateriaId(Long planejamentoGrupoMateriaId);
 

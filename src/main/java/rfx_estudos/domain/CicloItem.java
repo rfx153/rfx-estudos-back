@@ -21,7 +21,7 @@ import jakarta.persistence.UniqueConstraint;
             @UniqueConstraint(name = "uk_ciclo_itens_grupo", columnNames = {"ciclo_fk", "planejamento_grupo_materia_fk"}),
             @UniqueConstraint(name = "uk_ciclo_itens_ordem", columnNames = {"ciclo_fk", "ordem"})
         })
-public class CicloItem {
+public class CicloItem extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

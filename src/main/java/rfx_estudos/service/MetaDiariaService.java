@@ -12,18 +12,22 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.dto.MetaDiariaDTO;
 import rfx_estudos.dto.MetaDiariaResumoDTO;
 import rfx_estudos.repository.MetaDiariaRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class MetaDiariaService {
 
     private final MetaDiariaRepository metaDiariaRepository;
     private final CategoriaService categoriaService;
+    private final UsuarioAtual usuarioAtual;
 
     public MetaDiariaService(
             MetaDiariaRepository metaDiariaRepository,
-            CategoriaService categoriaService) {
+            CategoriaService categoriaService,
+            UsuarioAtual usuarioAtual) {
         this.metaDiariaRepository = metaDiariaRepository;
         this.categoriaService = categoriaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -35,7 +39,8 @@ public class MetaDiariaService {
             throw new IllegalArgumentException("O período informado é inválido");
         }
 
-        return metaDiariaRepository.resumirPorPeriodo(inicio, fim, categoriaId).stream()
+        return metaDiariaRepository.resumirPorPeriodo(
+                inicio, fim, categoriaId, usuarioAtual.id()).stream()
                 .map(meta -> new MetaDiariaResumoDTO(
                         meta.getId(),
                         meta.getCategoriaId(),

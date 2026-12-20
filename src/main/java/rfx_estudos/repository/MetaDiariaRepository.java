@@ -36,7 +36,10 @@ public interface MetaDiariaRepository extends JpaRepository<MetaDiaria, Long> {
               JOIN categorias c ON c.id = md.categoria_fk
               LEFT JOIN registros r ON r.data_estudo = md.data
                    AND r.categoria_fk = md.categoria_fk
+                   AND r.usuario_fk = :usuarioId
              WHERE md.data BETWEEN :inicio AND :fim
+               AND md.usuario_fk = :usuarioId
+               AND c.usuario_fk = :usuarioId
                AND (:categoriaId IS NULL OR md.categoria_fk = :categoriaId)
              GROUP BY md.id, c.id, c.nome, c.cor, md.data, md.meta_minutos,
                       md.meta_questoes, md.meta_percentual_acertos
@@ -45,7 +48,8 @@ public interface MetaDiariaRepository extends JpaRepository<MetaDiaria, Long> {
     List<ResumoMetaDiariaProjection> resumirPorPeriodo(
             @Param("inicio") LocalDate inicio,
             @Param("fim") LocalDate fim,
-            @Param("categoriaId") Long categoriaId);
+            @Param("categoriaId") Long categoriaId,
+            @Param("usuarioId") Long usuarioId);
 
     interface ResumoMetaDiariaProjection {
         Long getId();

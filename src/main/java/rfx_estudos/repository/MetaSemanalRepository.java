@@ -39,7 +39,10 @@ public interface MetaSemanalRepository extends JpaRepository<MetaSemanal, Long> 
               LEFT JOIN registros r
                 ON r.data_estudo BETWEEN ms.inicio_semana AND (ms.inicio_semana + 6)
                AND r.categoria_fk = ms.categoria_fk
+               AND r.usuario_fk = :usuarioId
              WHERE ms.inicio_semana = :inicioSemana
+               AND ms.usuario_fk = :usuarioId
+               AND c.usuario_fk = :usuarioId
                AND (:categoriaId IS NULL OR ms.categoria_fk = :categoriaId)
              GROUP BY ms.id, c.id, c.nome, c.cor, ms.inicio_semana, ms.meta_minutos,
                       ms.meta_questoes, ms.meta_percentual_acertos
@@ -47,7 +50,8 @@ public interface MetaSemanalRepository extends JpaRepository<MetaSemanal, Long> 
             """, nativeQuery = true)
     List<ResumoMetaSemanalProjection> resumir(
             @Param("inicioSemana") LocalDate inicioSemana,
-            @Param("categoriaId") Long categoriaId);
+            @Param("categoriaId") Long categoriaId,
+            @Param("usuarioId") Long usuarioId);
 
     interface ResumoMetaSemanalProjection {
         Long getId();

@@ -18,7 +18,7 @@ import jakarta.persistence.UniqueConstraint;
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_metas_mensais_categoria_mes",
                 columnNames = {"categoria_fk", "mes_referencia"}))
-public class MetaMensal {
+public class MetaMensal extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

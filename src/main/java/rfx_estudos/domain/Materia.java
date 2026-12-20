@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "materias")
-public class Materia {
+public class Materia extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

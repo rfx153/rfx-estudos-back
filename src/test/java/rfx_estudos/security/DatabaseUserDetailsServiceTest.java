@@ -30,9 +30,10 @@ class DatabaseUserDetailsServiceTest {
         Usuario usuario = Usuario.criar("rafael", "$2a$10$hash", "Rafael", UsuarioRole.ADMIN);
         when(usuarioRepository.findByUsernameIgnoreCase("RAFAEL")).thenReturn(Optional.of(usuario));
 
-        var detalhes = service.loadUserByUsername("  RAFAEL  ");
+        var detalhes = (UsuarioPrincipal) service.loadUserByUsername("  RAFAEL  ");
 
         assertThat(detalhes.getUsername()).isEqualTo("rafael");
+        assertThat(detalhes.getNome()).isEqualTo("Rafael");
         assertThat(detalhes.getPassword()).isEqualTo("$2a$10$hash");
         assertThat(detalhes.getAuthorities())
                 .extracting("authority")

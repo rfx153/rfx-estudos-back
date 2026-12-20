@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "planejamento_material_etapas")
-public class PlanejamentoMaterialEtapa {
+public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -23,7 +24,6 @@ public class SecurityConfig {
     private String frontendUrl;
 
     @Bean
-    @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
@@ -37,6 +37,16 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/ping").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/tipos-material", "/api/tipos-material/**",
+                                "/api/tipos-registro", "/api/tipos-registro/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/tipos-material", "/api/tipos-material/**",
+                                "/api/tipos-registro", "/api/tipos-registro/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/tipos-material", "/api/tipos-material/**",
+                                "/api/tipos-registro", "/api/tipos-registro/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/session").authenticated()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

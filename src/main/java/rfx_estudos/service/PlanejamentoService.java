@@ -43,6 +43,7 @@ import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.repository.TipoRegistroRepository;
 import rfx_estudos.repository.ProjetoRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class PlanejamentoService {
@@ -59,6 +60,7 @@ public class PlanejamentoService {
     private final RegistroRepository registroRepository;
     private final ProjetoRepository projetoRepository;
     private final CategoriaService categoriaService;
+    private final UsuarioAtual usuarioAtual;
 
     public PlanejamentoService(
             PlanejamentoRepository planejamentoRepository,
@@ -72,7 +74,8 @@ public class PlanejamentoService {
             TipoRegistroRepository tipoRegistroRepository,
             RegistroRepository registroRepository,
             ProjetoRepository projetoRepository,
-            CategoriaService categoriaService) {
+            CategoriaService categoriaService,
+            UsuarioAtual usuarioAtual) {
         this.planejamentoRepository = planejamentoRepository;
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.planejamentoGrupoAssuntoRepository = planejamentoGrupoAssuntoRepository;
@@ -85,6 +88,7 @@ public class PlanejamentoService {
         this.registroRepository = registroRepository;
         this.projetoRepository = projetoRepository;
         this.categoriaService = categoriaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -308,7 +312,7 @@ public class PlanejamentoService {
         }
 
         List<PlanejamentoEstruturaLinhaDTO> linhas = planejamentoGrupoAssuntoRepository
-                .buscarEstruturaPorPlanejamentoId(planejamentoId);
+                .buscarEstruturaPorPlanejamentoId(planejamentoId, usuarioAtual.id());
         Set<Long> etapasIniciadas = new HashSet<>(
                 registroRepository.buscarIdsEtapasIniciadas(planejamentoId));
 
@@ -766,7 +770,8 @@ public class PlanejamentoService {
         }
 
         var linhas = planejamentoMateriaRepository
-                .buscarDestinosRegistro(planejamentoId, assuntoId, tipoRegistroId);
+                .buscarDestinosRegistro(
+                        planejamentoId, assuntoId, tipoRegistroId, usuarioAtual.id());
         if (linhas.isEmpty()
                 && buscarAssuntoPorId(assuntoId).isEmpty()) {
             return Optional.empty();

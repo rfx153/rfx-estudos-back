@@ -13,18 +13,22 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.dto.MetaSemanalDTO;
 import rfx_estudos.dto.MetaSemanalResumoDTO;
 import rfx_estudos.repository.MetaSemanalRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class MetaSemanalService {
 
     private final MetaSemanalRepository metaSemanalRepository;
     private final CategoriaService categoriaService;
+    private final UsuarioAtual usuarioAtual;
 
     public MetaSemanalService(
             MetaSemanalRepository metaSemanalRepository,
-            CategoriaService categoriaService) {
+            CategoriaService categoriaService,
+            UsuarioAtual usuarioAtual) {
         this.metaSemanalRepository = metaSemanalRepository;
         this.categoriaService = categoriaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +37,8 @@ public class MetaSemanalService {
             throw new IllegalArgumentException("O início da semana deve ser uma segunda-feira");
         }
 
-        return metaSemanalRepository.resumir(inicioSemana, categoriaId).stream()
+        return metaSemanalRepository.resumir(
+                inicioSemana, categoriaId, usuarioAtual.id()).stream()
                 .map(meta -> new MetaSemanalResumoDTO(
                         meta.getId(),
                         meta.getCategoriaId(),

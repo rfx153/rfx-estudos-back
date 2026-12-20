@@ -20,6 +20,7 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.MetaMensal;
 import rfx_estudos.dto.MetaMensalDTO;
 import rfx_estudos.repository.MetaMensalRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class MetaMensalServiceTest {
@@ -27,13 +28,15 @@ class MetaMensalServiceTest {
     @Mock private MetaMensalRepository metaMensalRepository;
     @Mock private MetaMensalRepository.ResumoMetaMensalProjection resumoProjection;
     @Mock private CategoriaService categoriaService;
+    @Mock private UsuarioAtual usuarioAtual;
 
     @InjectMocks private MetaMensalService service;
 
     @Test
     void deveManterCorDaCategoriaNoResumoMesmoQuandoElaEstaInativa() {
         LocalDate mes = LocalDate.of(2027, 1, 1);
-        when(metaMensalRepository.resumir(mes, null)).thenReturn(List.of(resumoProjection));
+        when(usuarioAtual.id()).thenReturn(1L);
+        when(metaMensalRepository.resumir(mes, null, 1L)).thenReturn(List.of(resumoProjection));
         when(resumoProjection.getCategoriaCor()).thenReturn("#8B5CF6");
 
         var resumo = service.resumir(mes, null);

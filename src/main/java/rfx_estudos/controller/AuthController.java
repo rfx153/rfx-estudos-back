@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import rfx_estudos.security.UsuarioPrincipal;
+
 @RestController
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "${app.frontend.url}")
@@ -17,6 +19,18 @@ public class AuthController {
 
     @GetMapping("/session")
     public Map<String, String> session(Authentication authentication) {
-        return Map.of("username", authentication.getName());
+        String nome = authentication.getPrincipal() instanceof UsuarioPrincipal usuario
+                ? usuario.getNome()
+                : authentication.getName();
+        String role = authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .findFirst()
+                .orElse("USER");
+        return Map.of(
+                "username", authentication.getName(),
+                "nome", nome,
+                "role", role);
     }
 }

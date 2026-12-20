@@ -6,10 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.transaction.BeforeTransaction;
 
 import jakarta.persistence.EntityManager;
 import rfx_estudos.app.AppApplication;
@@ -17,6 +23,9 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Material;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.TarefaDiaria;
+import rfx_estudos.domain.Usuario;
+import rfx_estudos.domain.UsuarioRole;
+import rfx_estudos.security.UsuarioPrincipal;
 
 @SpringBootTest(classes = AppApplication.class)
 @Transactional
@@ -26,6 +35,24 @@ class TarefaDiariaRepositoryIntegrationTest {
     @Autowired private MateriaRepository materiaRepository;
     @Autowired private CategoriaRepository categoriaRepository;
     @Autowired private EntityManager entityManager;
+    @Autowired private JdbcTemplate jdbcTemplate;
+
+    @BeforeTransaction
+    void autenticarPrimeiroUsuario() {
+        Long usuarioId = jdbcTemplate.queryForObject(
+                "SELECT id FROM usuarios ORDER BY id LIMIT 1", Long.class);
+        Usuario usuario = Usuario.criar("teste", "hash", "Teste", UsuarioRole.ADMIN);
+        ReflectionTestUtils.setField(usuario, "id", usuarioId);
+        UsuarioPrincipal principal = UsuarioPrincipal.from(usuario);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        principal, principal.getPassword(), principal.getAuthorities()));
+    }
+
+    @AfterEach
+    void limparAutenticacao() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void deveConcluirTarefaDaMesmaMateriaEDataDoRegistro() {

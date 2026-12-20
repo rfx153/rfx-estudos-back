@@ -12,18 +12,22 @@ import rfx_estudos.domain.MetaMensal;
 import rfx_estudos.dto.MetaMensalDTO;
 import rfx_estudos.dto.MetaMensalResumoDTO;
 import rfx_estudos.repository.MetaMensalRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class MetaMensalService {
 
     private final MetaMensalRepository metaMensalRepository;
     private final CategoriaService categoriaService;
+    private final UsuarioAtual usuarioAtual;
 
     public MetaMensalService(
             MetaMensalRepository metaMensalRepository,
-            CategoriaService categoriaService) {
+            CategoriaService categoriaService,
+            UsuarioAtual usuarioAtual) {
         this.metaMensalRepository = metaMensalRepository;
         this.categoriaService = categoriaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -32,7 +36,8 @@ public class MetaMensalService {
             throw new IllegalArgumentException("O mês de referência deve usar o primeiro dia do mês");
         }
 
-        return metaMensalRepository.resumir(mesReferencia, categoriaId).stream()
+        return metaMensalRepository.resumir(
+                mesReferencia, categoriaId, usuarioAtual.id()).stream()
                 .map(meta -> new MetaMensalResumoDTO(
                         meta.getId(),
                         meta.getCategoriaId(),

@@ -71,6 +71,21 @@ backend cria um administrador e salva somente o hash BCrypt da senha. Depois
 disso, as variáveis de bootstrap podem ser removidas. Alterá-las não troca a
 senha de um usuário existente.
 
+Os usuários seguintes são cadastrados pelo administrador, sem alterar as
+variáveis de bootstrap. Com o backend já atualizado e autenticando como ADMIN:
+
+```bash
+curl --user rfx \
+  --request POST https://SEU_BACKEND/api/admin/usuarios \
+  --header 'Content-Type: application/json' \
+  --data '{"username":"maria","nome":"Maria","password":"troque-por-uma-senha-forte"}'
+```
+
+O `curl` solicitará a senha do administrador. A conta nova recebe o papel
+`USER` e somente a categoria inicial `CONCURSO`. Dados como categorias, matérias,
+planejamentos, registros e projetos ficam separados por usuário. Para listar
+as contas existentes, o administrador pode consultar `GET /api/admin/usuarios`.
+
 Para facilitar o primeiro deploy da migração, `RFX_AUTH_USERNAME` e
 `RFX_AUTH_PASSWORD` ainda são aceitas como fallback das variáveis de bootstrap.
 Em produção, o acesso deve sempre usar HTTPS e o health check da hospedagem deve

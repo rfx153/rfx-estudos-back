@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "correcoes_discursivas")
-public class CorrecaoDiscursiva {
+public class CorrecaoDiscursiva extends EntidadeDoUsuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

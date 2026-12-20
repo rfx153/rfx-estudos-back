@@ -46,6 +46,8 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
               LEFT JOIN planejamentos p
                 ON p.id = pg.planejamento_fk
              WHERE c.ativo = TRUE
+               AND ci.usuario_fk = :usuarioId
+               AND c.usuario_fk = :usuarioId
                AND c.categoria_fk = :categoriaId
                AND ci.ativo = TRUE
                AND (ci.materia_fk IS NOT NULL OR p.ativo = TRUE)
@@ -63,16 +65,20 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
     List<CicloItem> buscarPendentesDoRegistro(
             @Param("materiaId") Long materiaId,
             @Param("planejamentoId") Long planejamentoId,
-            @Param("categoriaId") Long categoriaId);
+            @Param("categoriaId") Long categoriaId,
+            @Param("usuarioId") Long usuarioId);
 
     @Modifying
-    @Query(value = "UPDATE ciclo_itens SET ordem = -ordem WHERE ciclo_fk = :cicloId", nativeQuery = true)
-    void tornarOrdensTemporarias(@Param("cicloId") Long cicloId);
+    @Query(value = "UPDATE ciclo_itens SET ordem = -ordem WHERE ciclo_fk = :cicloId AND usuario_fk = :usuarioId", nativeQuery = true)
+    void tornarOrdensTemporarias(
+            @Param("cicloId") Long cicloId,
+            @Param("usuarioId") Long usuarioId);
 
     @Modifying
-    @Query(value = "UPDATE ciclo_itens SET ordem = :ordem WHERE id = :id AND ciclo_fk = :cicloId", nativeQuery = true)
+    @Query(value = "UPDATE ciclo_itens SET ordem = :ordem WHERE id = :id AND ciclo_fk = :cicloId AND usuario_fk = :usuarioId", nativeQuery = true)
     int atualizarOrdem(
             @Param("cicloId") Long cicloId,
             @Param("id") Long id,
-            @Param("ordem") Integer ordem);
+            @Param("ordem") Integer ordem,
+            @Param("usuarioId") Long usuarioId);
 }

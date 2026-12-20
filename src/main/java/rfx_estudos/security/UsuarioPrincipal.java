@@ -13,6 +13,7 @@ public class UsuarioPrincipal implements UserDetails {
 
     private final Long id;
     private final String username;
+    private final String nome;
     private final String password;
     private final boolean ativo;
     private final List<GrantedAuthority> authorities;
@@ -20,6 +21,7 @@ public class UsuarioPrincipal implements UserDetails {
     private UsuarioPrincipal(Usuario usuario) {
         this.id = usuario.getId();
         this.username = usuario.getUsername();
+        this.nome = usuario.getNome();
         this.password = usuario.getSenhaHash();
         this.ativo = usuario.isAtivo();
         this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRole().name()));
@@ -31,6 +33,10 @@ public class UsuarioPrincipal implements UserDetails {
 
     public Long getId() {
         return id;
+    }
+
+    public String getNome() {
+        return nome;
     }
 
     @Override

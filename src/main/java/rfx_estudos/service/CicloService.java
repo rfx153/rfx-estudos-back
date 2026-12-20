@@ -21,6 +21,7 @@ import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.CicloRepository;
 import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoMateriaRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class CicloService {
@@ -31,6 +32,7 @@ public class CicloService {
     private final PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository;
     private final CategoriaService categoriaService;
     private final EntityManager entityManager;
+    private final UsuarioAtual usuarioAtual;
 
     public CicloService(
             CicloRepository cicloRepository,
@@ -38,13 +40,15 @@ public class CicloService {
             MateriaRepository materiaRepository,
             PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository,
             CategoriaService categoriaService,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            UsuarioAtual usuarioAtual) {
         this.cicloRepository = cicloRepository;
         this.cicloItemRepository = cicloItemRepository;
         this.materiaRepository = materiaRepository;
         this.planejamentoGrupoMateriaRepository = planejamentoGrupoMateriaRepository;
         this.categoriaService = categoriaService;
         this.entityManager = entityManager;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -243,9 +247,11 @@ public class CicloService {
 
     private void reordenarInternamente(Long cicloId, List<Long> idsOrdenados) {
         if (idsOrdenados.isEmpty()) return;
-        cicloItemRepository.tornarOrdensTemporarias(cicloId);
+        Long usuarioId = usuarioAtual.id();
+        cicloItemRepository.tornarOrdensTemporarias(cicloId, usuarioId);
         for (int indice = 0; indice < idsOrdenados.size(); indice++) {
-            int atualizados = cicloItemRepository.atualizarOrdem(cicloId, idsOrdenados.get(indice), indice + 1);
+            int atualizados = cicloItemRepository.atualizarOrdem(
+                    cicloId, idsOrdenados.get(indice), indice + 1, usuarioId);
             if (atualizados != 1) {
                 throw new CicloConflitoException("A sequência informada é inválida");
             }

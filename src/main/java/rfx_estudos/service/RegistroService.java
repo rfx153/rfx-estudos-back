@@ -53,6 +53,7 @@ import rfx_estudos.repository.ProjetoTarefaRepository;
 import rfx_estudos.domain.ProjetoEtapaHistorico;
 import rfx_estudos.domain.ProjetoEtapa;
 import rfx_estudos.domain.ProjetoTarefa;
+import rfx_estudos.security.UsuarioAtual;
 
 @Service
 public class RegistroService {
@@ -78,6 +79,7 @@ public class RegistroService {
     private final PlanejamentoTarefaRepository planejamentoTarefaRepository;
     private final PlanejamentoProjetoService planejamentoProjetoService;
     private final TarefaDiariaService tarefaDiariaService;
+    private final UsuarioAtual usuarioAtual;
 
     public RegistroService(
             RegistroRepository registroRepository,
@@ -100,7 +102,8 @@ public class RegistroService {
             PlanejamentoEtapaRepository planejamentoProjetoEtapaRepository,
             PlanejamentoTarefaRepository planejamentoTarefaRepository,
             PlanejamentoProjetoService planejamentoProjetoService,
-            TarefaDiariaService tarefaDiariaService) {
+            TarefaDiariaService tarefaDiariaService,
+            UsuarioAtual usuarioAtual) {
         this.registroRepository = registroRepository;
         this.planejamentoItemEtapaRepository = planejamentoItemEtapaRepository;
         this.planejamentoRepository = planejamentoRepository;
@@ -122,6 +125,7 @@ public class RegistroService {
         this.planejamentoTarefaRepository = planejamentoTarefaRepository;
         this.planejamentoProjetoService = planejamentoProjetoService;
         this.tarefaDiariaService = tarefaDiariaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional
@@ -398,7 +402,8 @@ public class RegistroService {
         List<CicloItem> itens = cicloItemRepository.buscarPendentesDoRegistro(
                 registro.getMateria().getId(),
                 planejamentoId,
-                registro.getCategoria().getId());
+                registro.getCategoria().getId(),
+                usuarioAtual.id());
         List<CicloItem> primeirosPorCiclo = itens.stream()
                 .collect(Collectors.toMap(
                         item -> item.getCiclo().getId(),

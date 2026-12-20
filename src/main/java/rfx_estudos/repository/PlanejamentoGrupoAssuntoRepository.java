@@ -52,9 +52,12 @@ public interface PlanejamentoGrupoAssuntoRepository
             LEFT JOIN tipos_registro tipo
               ON tipo.id = etapa.tipo_registro_fk
             WHERE materia_planejamento.planejamento_fk = :planejamentoId
+              AND materia_planejamento.usuario_fk = :usuarioId
+              AND grupo.usuario_fk = :usuarioId
             ORDER BY materia_planejamento.id, grupo.ordem, grupo.id,
                      item.ordem, item.id, etapa.ordem, etapa.id
             """, nativeQuery = true)
     List<PlanejamentoEstruturaLinhaDTO> buscarEstruturaPorPlanejamentoId(
-            @Param("planejamentoId") Long planejamentoId);
+            @Param("planejamentoId") Long planejamentoId,
+            @Param("usuarioId") Long usuarioId);
 }

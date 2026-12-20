@@ -34,6 +34,7 @@ import rfx_estudos.repository.PlanejamentoRepository;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.repository.TipoRegistroRepository;
 import rfx_estudos.repository.ProjetoRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class PlanejamentoServiceTest {
@@ -50,6 +51,7 @@ class PlanejamentoServiceTest {
     @Mock private RegistroRepository registroRepository;
     @Mock private ProjetoRepository projetoRepository;
     @Mock private CategoriaService categoriaService;
+    @Mock private UsuarioAtual usuarioAtual;
     @Mock private PlanejamentoDestinoRegistroLinhaDTO linha;
 
     @InjectMocks private PlanejamentoService service;
@@ -60,12 +62,13 @@ class PlanejamentoServiceTest {
         concurso.setId(1L);
         concurso.setNome("CONCURSO");
         lenient().when(categoriaService.resolver(null)).thenReturn(Optional.of(concurso));
+        lenient().when(usuarioAtual.id()).thenReturn(99L);
     }
 
     @Test
     void deveListarDestinosComUmaUnicaConsulta() {
         when(planejamentoRepository.existsByIdAndAtivoTrue(1L)).thenReturn(true);
-        when(planejamentoMateriaRepository.buscarDestinosRegistro(1L, 2L, 3L))
+        when(planejamentoMateriaRepository.buscarDestinosRegistro(1L, 2L, 3L, 99L))
                 .thenReturn(List.of(linha));
         when(linha.getPlanejamentoMateriaId()).thenReturn(10L);
         when(linha.getEtapaId()).thenReturn(20L);
@@ -80,7 +83,7 @@ class PlanejamentoServiceTest {
             assertThat(destino.materiaNome()).isEqualTo("Português");
         });
         verify(planejamentoRepository).existsByIdAndAtivoTrue(1L);
-        verify(planejamentoMateriaRepository).buscarDestinosRegistro(1L, 2L, 3L);
+        verify(planejamentoMateriaRepository).buscarDestinosRegistro(1L, 2L, 3L, 99L);
         verifyNoInteractions(
                 assuntoRepository,
                 planejamentoGrupoAssuntoItemRepository,
