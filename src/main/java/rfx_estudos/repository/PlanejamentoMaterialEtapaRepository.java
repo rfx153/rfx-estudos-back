@@ -12,4 +12,8 @@ public interface PlanejamentoMaterialEtapaRepository
     Optional<PlanejamentoMaterialEtapa> findByIdAndPlanejamentoMaterialEstudoId(
             Long id,
             Long planejamentoMaterialEstudoId);
+
+    Optional<PlanejamentoMaterialEtapa> findByPlanejamentoMaterialEstudoIdAndMaterialItemId(
+            Long planejamentoMaterialEstudoId,
+            Long materialItemId);
 }

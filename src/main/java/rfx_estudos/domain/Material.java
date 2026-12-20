@@ -1,6 +1,10 @@
 package rfx_estudos.domain;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +13,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
@@ -39,6 +45,11 @@ public class Material extends EntidadeDoUsuario {
     @Column(name = "data_cadastro", nullable = false, updatable = false)
     private LocalDateTime dataCadastro;
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "material")
+    @OrderBy("ordem ASC, id ASC")
+    private List<MaterialItem> itens = new ArrayList<>();
+
     public Material() {}
 
     @PrePersist
@@ -65,4 +76,6 @@ public class Material extends EntidadeDoUsuario {
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
 
     public LocalDateTime getDataCadastro() { return dataCadastro; }
+
+    public List<MaterialItem> getItens() { return itens; }
 }

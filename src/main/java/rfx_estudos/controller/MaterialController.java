@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import rfx_estudos.domain.Material;
+import rfx_estudos.dto.MaterialItemDTO;
+import rfx_estudos.dto.MaterialItemRequestDTO;
 import rfx_estudos.dto.MaterialRequestDTO;
 import rfx_estudos.service.MaterialService;
 
@@ -71,6 +73,45 @@ public class MaterialController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> inativar(@PathVariable Long id) {
         return materialService.inativar(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/{id}/estrutura")
+    public ResponseEntity<List<MaterialItemDTO>> listarEstrutura(@PathVariable Long id) {
+        return materialService.listarEstrutura(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{id}/itens")
+    public ResponseEntity<MaterialItemDTO> criarItem(
+            @PathVariable Long id,
+            @RequestBody MaterialItemRequestDTO dados) {
+        return materialService.criarItem(id, dados)
+                .map(item -> ResponseEntity.created(
+                        ServletUriComponentsBuilder.fromCurrentRequest()
+                                .path("/{itemId}")
+                                .buildAndExpand(item.id())
+                                .toUri()).body(item))
+                .orElseGet(() -> ResponseEntity.badRequest().build());
+    }
+
+    @PutMapping("/{id}/itens/{itemId}")
+    public ResponseEntity<MaterialItemDTO> atualizarItem(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestBody MaterialItemRequestDTO dados) {
+        return materialService.atualizarItem(id, itemId, dados)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.badRequest().build());
+    }
+
+    @DeleteMapping("/{id}/itens/{itemId}")
+    public ResponseEntity<Void> inativarItem(
+            @PathVariable Long id,
+            @PathVariable Long itemId) {
+        return materialService.inativarItem(id, itemId)
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
     }

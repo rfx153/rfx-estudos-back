@@ -13,6 +13,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import rfx_estudos.domain.PlanejamentoMaterialEstudo;
+import rfx_estudos.domain.Material;
+import rfx_estudos.domain.MaterialItem;
+import rfx_estudos.domain.MaterialItemTipo;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.PlanejamentoMaterialEtapa;
 import rfx_estudos.domain.PlanejamentoMaterialModo;
@@ -22,6 +25,7 @@ import rfx_estudos.domain.PlanejamentoModoAcompanhamento;
 import rfx_estudos.domain.TipoRegistro;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
 import rfx_estudos.repository.MaterialRepository;
+import rfx_estudos.repository.MaterialItemRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
@@ -36,6 +40,7 @@ class PlanejamentoMaterialServiceTest {
     @Mock private PlanejamentoMateriaRepository planejamentoMateriaRepository;
     @Mock private PlanejamentoGrupoAssuntoItemRepository itemRepository;
     @Mock private MaterialRepository materialRepository;
+    @Mock private MaterialItemRepository materialItemRepository;
     @Mock private PlanejamentoMaterialEstudoRepository vinculoRepository;
     @Mock private PlanejamentoMaterialEtapaRepository etapaRepository;
     @Mock private TipoRegistroRepository tipoRegistroRepository;
@@ -68,6 +73,12 @@ class PlanejamentoMaterialServiceTest {
                 PlanejamentoMaterialModo.DIRECIONADO);
         when(vinculoRepository.findByIdAndPlanejamentoId(10L, 1L))
                 .thenReturn(Optional.of(vinculo));
+        when(materialItemRepository.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocacao -> {
+                    MaterialItem item = invocacao.getArgument(0);
+                    item.setId(30L);
+                    return item;
+                });
         when(etapaRepository.save(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(invocacao -> {
                     PlanejamentoMaterialEtapa etapa = invocacao.getArgument(0);
@@ -82,6 +93,8 @@ class PlanejamentoMaterialServiceTest {
                 .orElseThrow();
 
         assertThat(etapa.nome()).isEqualTo("Capítulos 1 a 3");
+        assertThat(etapa.materialItemId()).isEqualTo(30L);
+        assertThat(etapa.tipo()).isEqualTo(MaterialItemTipo.OUTRO);
         assertThat(etapa.ordem()).isEqualTo(1);
         assertThat(etapa.concluida()).isFalse();
     }
@@ -136,6 +149,8 @@ class PlanejamentoMaterialServiceTest {
                 PlanejamentoMaterialModo.APOIO);
         when(vinculoRepository.findByIdAndPlanejamentoId(10L, 1L))
                 .thenReturn(Optional.of(vinculo));
+        when(materialItemRepository.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
         when(etapaRepository.save(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
 
@@ -144,6 +159,37 @@ class PlanejamentoMaterialServiceTest {
                 10L,
                 new PlanejamentoMaterialEtapaRequestDTO("Capítulo 1", 1, false)))
                 .isPresent();
+    }
+
+    @Test
+    void deveVincularEtapaAItemExistenteDoMesmoMaterial() {
+        PlanejamentoMaterialEstudo vinculo = vinculo(
+                PlanejamentoModoAcompanhamento.MATERIAIS,
+                PlanejamentoMaterialModo.DIRECIONADO);
+        MaterialItem item = new MaterialItem();
+        item.setId(30L);
+        item.setMaterial(vinculo.getMaterial());
+        item.setTipo(MaterialItemTipo.CAPITULO);
+        item.setNome("Capítulo 1");
+        item.setOrdem(2);
+        item.setAtivo(true);
+        when(vinculoRepository.findByIdAndPlanejamentoId(10L, 1L))
+                .thenReturn(Optional.of(vinculo));
+        when(materialItemRepository.findByIdAndMaterialIdAndAtivoTrue(30L, 50L))
+                .thenReturn(Optional.of(item));
+        when(etapaRepository.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        var etapa = service.criarEtapa(
+                1L,
+                10L,
+                new PlanejamentoMaterialEtapaRequestDTO(30L, null, null, false))
+                .orElseThrow();
+
+        assertThat(etapa.materialItemId()).isEqualTo(30L);
+        assertThat(etapa.tipo()).isEqualTo(MaterialItemTipo.CAPITULO);
+        assertThat(etapa.nome()).isEqualTo("Capítulo 1");
+        assertThat(etapa.ordem()).isEqualTo(2);
     }
 
     @Test
@@ -174,6 +220,10 @@ class PlanejamentoMaterialServiceTest {
         materia.setMateria(materiaBase);
         PlanejamentoMaterialEstudo vinculo = new PlanejamentoMaterialEstudo();
         vinculo.setId(10L);
+        Material material = new Material();
+        material.setId(50L);
+        material.setNome("Curso");
+        vinculo.setMaterial(material);
         vinculo.setPlanejamentoMateria(materia);
         vinculo.setModo(modoMaterial);
         return vinculo;

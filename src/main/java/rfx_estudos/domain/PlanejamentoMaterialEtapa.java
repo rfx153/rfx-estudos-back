@@ -26,6 +26,10 @@ public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario {
     @JoinColumn(name = "planejamento_material_estudo_fk", nullable = false)
     private PlanejamentoMaterialEstudo planejamentoMaterialEstudo;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "material_item_fk", nullable = false)
+    private MaterialItem materialItem;
+
     @Column(nullable = false, length = 150)
     private String nome;
 
@@ -48,6 +52,9 @@ public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario {
             PlanejamentoMaterialEstudo planejamentoMaterialEstudo) {
         this.planejamentoMaterialEstudo = planejamentoMaterialEstudo;
     }
+
+    public MaterialItem getMaterialItem() { return materialItem; }
+    public void setMaterialItem(MaterialItem materialItem) { this.materialItem = materialItem; }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

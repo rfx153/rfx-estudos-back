@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import rfx_estudos.domain.Material;
+import rfx_estudos.domain.MaterialItem;
+import rfx_estudos.domain.MaterialItemTipo;
 import rfx_estudos.domain.PlanejamentoGrupoAssuntoItem;
 import rfx_estudos.domain.PlanejamentoMaterialEstudo;
 import rfx_estudos.domain.PlanejamentoMateria;
@@ -20,6 +22,7 @@ import rfx_estudos.dto.PlanejamentoMaterialDTO;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaDTO;
 import rfx_estudos.dto.PlanejamentoMaterialEtapaRequestDTO;
 import rfx_estudos.repository.MaterialRepository;
+import rfx_estudos.repository.MaterialItemRepository;
 import rfx_estudos.repository.PlanejamentoGrupoAssuntoItemRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEstudoRepository;
 import rfx_estudos.repository.PlanejamentoMaterialEtapaRepository;
@@ -34,6 +37,7 @@ public class PlanejamentoMaterialService {
     private final PlanejamentoMateriaRepository planejamentoMateriaRepository;
     private final PlanejamentoGrupoAssuntoItemRepository itemRepository;
     private final MaterialRepository materialRepository;
+    private final MaterialItemRepository materialItemRepository;
     private final PlanejamentoMaterialEstudoRepository vinculoRepository;
     private final PlanejamentoMaterialEtapaRepository etapaRepository;
     private final TipoRegistroRepository tipoRegistroRepository;
@@ -43,6 +47,7 @@ public class PlanejamentoMaterialService {
             PlanejamentoMateriaRepository planejamentoMateriaRepository,
             PlanejamentoGrupoAssuntoItemRepository itemRepository,
             MaterialRepository materialRepository,
+            MaterialItemRepository materialItemRepository,
             PlanejamentoMaterialEstudoRepository vinculoRepository,
             PlanejamentoMaterialEtapaRepository etapaRepository,
             TipoRegistroRepository tipoRegistroRepository) {
@@ -50,6 +55,7 @@ public class PlanejamentoMaterialService {
         this.planejamentoMateriaRepository = planejamentoMateriaRepository;
         this.itemRepository = itemRepository;
         this.materialRepository = materialRepository;
+        this.materialItemRepository = materialItemRepository;
         this.vinculoRepository = vinculoRepository;
         this.etapaRepository = etapaRepository;
         this.tipoRegistroRepository = tipoRegistroRepository;
@@ -230,18 +236,31 @@ public class PlanejamentoMaterialService {
                 planejamentoId,
                 vinculoId);
         String nome = nomeValido(dados == null ? null : dados.nome());
+        Optional<MaterialItem> itemExistente = buscarItemDoMaterial(vinculo, dados);
         if (vinculo.isEmpty()
                 || !acompanhaEtapas(vinculo.get())
-                || nome == null
+                || dados == null
+                || (dados.materialItemId() == null && nome == null)
+                || (dados.nome() != null && !dados.nome().isBlank() && nome == null)
+                || (dados.materialItemId() != null && itemExistente.isEmpty())
                 || (dados.ordem() != null && dados.ordem() <= 0)) {
             return Optional.empty();
         }
 
+        MaterialItem materialItem = itemExistente.orElseGet(
+                () -> criarItemLegado(vinculo.get(), nome, dados.ordem()));
+        if (etapaRepository.findByPlanejamentoMaterialEstudoIdAndMaterialItemId(
+                vinculoId,
+                materialItem.getId()).isPresent()) {
+            throw new PlanejamentoConflitoException("Item do material ja adicionado ao planejamento");
+        }
+
         PlanejamentoMaterialEtapa etapa = new PlanejamentoMaterialEtapa();
         etapa.setPlanejamentoMaterialEstudo(vinculo.get());
-        etapa.setNome(nome);
-        etapa.setOrdem(dados.ordem() != null
-                ? dados.ordem()
+        etapa.setMaterialItem(materialItem);
+        etapa.setNome(nome == null ? materialItem.getNome() : nome);
+        etapa.setOrdem(dados.ordem() != null ? dados.ordem()
+                : materialItem.getOrdem() != null ? materialItem.getOrdem()
                 : vinculo.get().getEtapas().stream()
                         .map(PlanejamentoMaterialEtapa::getOrdem)
                         .max(Integer::compareTo)
@@ -262,16 +281,18 @@ public class PlanejamentoMaterialService {
         String nome = nomeValido(dados == null ? null : dados.nome());
         if (vinculo.isEmpty()
                 || !acompanhaEtapas(vinculo.get())
-                || nome == null
-                || dados.ordem() == null
-                || dados.ordem() <= 0) {
+                || dados == null
+                || (dados.nome() != null && nome == null)
+                || (dados.ordem() != null && dados.ordem() <= 0)) {
             return Optional.empty();
         }
 
         return etapaRepository.findByIdAndPlanejamentoMaterialEstudoId(etapaId, vinculoId)
+                .filter(etapa -> dados.materialItemId() == null
+                        || dados.materialItemId().equals(etapa.getMaterialItem().getId()))
                 .map(etapa -> {
-                    etapa.setNome(nome);
-                    etapa.setOrdem(dados.ordem());
+                    if (nome != null) etapa.setNome(nome);
+                    if (dados.ordem() != null) etapa.setOrdem(dados.ordem());
                     aplicarConclusao(etapa, Boolean.TRUE.equals(dados.concluida()));
                     return PlanejamentoMaterialEtapaDTO.from(etapaRepository.save(etapa));
                 });
@@ -378,6 +399,39 @@ public class PlanejamentoMaterialService {
         return tipoRegistroId == null
                 ? Optional.empty()
                 : tipoRegistroRepository.findByIdAndAtivoTrue(tipoRegistroId);
+    }
+
+    private Optional<MaterialItem> buscarItemDoMaterial(
+            Optional<PlanejamentoMaterialEstudo> vinculo,
+            PlanejamentoMaterialEtapaRequestDTO dados) {
+        if (vinculo.isEmpty() || dados == null || dados.materialItemId() == null) {
+            return Optional.empty();
+        }
+        return materialItemRepository.findByIdAndMaterialIdAndAtivoTrue(
+                dados.materialItemId(),
+                vinculo.get().getMaterial().getId());
+    }
+
+    private MaterialItem criarItemLegado(
+            PlanejamentoMaterialEstudo vinculo,
+            String nome,
+            Integer ordem) {
+        MaterialItem item = new MaterialItem();
+        item.setMaterial(vinculo.getMaterial());
+        item.setTipo(MaterialItemTipo.OUTRO);
+        item.setNome(nome);
+        item.setOrdem(ordem != null ? ordem : proximaOrdemRaiz(vinculo.getMaterial().getId()));
+        item.setAtivo(true);
+        return materialItemRepository.save(item);
+    }
+
+    private int proximaOrdemRaiz(Long materialId) {
+        return materialItemRepository
+                .findByMaterialIdAndAtivoTrueOrderByOrdemAscIdAsc(materialId).stream()
+                .filter(item -> item.getItemPai() == null)
+                .map(MaterialItem::getOrdem)
+                .max(Integer::compareTo)
+                .orElse(0) + 1;
     }
 
     private String nomeValido(String nome) {
