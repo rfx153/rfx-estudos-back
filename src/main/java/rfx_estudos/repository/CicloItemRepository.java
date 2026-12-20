@@ -24,7 +24,6 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
 
     Optional<CicloItem> findByIdAndCicloId(Long id, Long cicloId);
 
-    @EntityGraph(attributePaths = {"materia", "planejamentoGrupoMateria", "registroConclusao"})
     @Query(value = """
             SELECT ci.*
               FROM ciclo_itens ci
