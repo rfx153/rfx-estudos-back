@@ -2,10 +2,10 @@
 -- precisam pertencer ao mesmo usuário do respectivo pai. Divergências fazem o
 -- Hibernate bloquear a associação pelo filtro multi-tenant.
 UPDATE public.questoes_discursivas questao
-SET usuario_fk = planejamento.usuario_fk
-FROM public.planejamentos planejamento
-WHERE planejamento.id = questao.planejamento_fk
-  AND questao.usuario_fk IS DISTINCT FROM planejamento.usuario_fk;
+SET usuario_fk = materia_planejada.usuario_fk
+FROM public.planejamento_materias materia_planejada
+WHERE materia_planejada.id = questao.planejamento_materia_fk
+  AND questao.usuario_fk IS DISTINCT FROM materia_planejada.usuario_fk;
 
 UPDATE public.registros_discursivas discursiva
 SET usuario_fk = registro.usuario_fk
