@@ -3,6 +3,7 @@ package rfx_estudos.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -28,7 +29,7 @@ class DatabaseUserDetailsServiceTest {
     @Test
     void deveCarregarUsuarioDoBancoIgnorandoMaiusculas() {
         Usuario usuario = Usuario.criar("rafael", "$2a$10$hash", "Rafael", UsuarioRole.ADMIN);
-        when(usuarioRepository.findByUsernameIgnoreCase("RAFAEL")).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findByUsernameIgnoreCase("rafael")).thenReturn(Optional.of(usuario));
 
         var detalhes = (UsuarioPrincipal) service.loadUserByUsername("  RAFAEL  ");
 
@@ -38,7 +39,18 @@ class DatabaseUserDetailsServiceTest {
         assertThat(detalhes.getAuthorities())
                 .extracting("authority")
                 .containsExactly("ROLE_ADMIN");
-        verify(usuarioRepository).findByUsernameIgnoreCase("RAFAEL");
+        verify(usuarioRepository).findByUsernameIgnoreCase("rafael");
+    }
+
+    @Test
+    void deveReutilizarUsuarioEmCacheDuranteAutenticacoesSeguidas() {
+        Usuario usuario = Usuario.criar("rafael", "$2a$10$hash", "Rafael", UsuarioRole.ADMIN);
+        when(usuarioRepository.findByUsernameIgnoreCase("rafael")).thenReturn(Optional.of(usuario));
+
+        service.loadUserByUsername("Rafael");
+        service.loadUserByUsername("  RAFAEL  ");
+
+        verify(usuarioRepository, times(1)).findByUsernameIgnoreCase("rafael");
     }
 
     @Test
