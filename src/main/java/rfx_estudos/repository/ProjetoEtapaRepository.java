@@ -7,5 +7,6 @@ import rfx_estudos.domain.ProjetoEtapa;
 
 public interface ProjetoEtapaRepository extends JpaRepository<ProjetoEtapa, Long> {
     List<ProjetoEtapa> findByProjetoIdOrderByOrdemAsc(Long projetoId);
+    List<ProjetoEtapa> findByProjetoIdInOrderByProjetoIdAscOrdemAsc(List<Long> projetoIds);
     Optional<ProjetoEtapa> findByIdAndProjetoId(Long id, Long projetoId);
 }

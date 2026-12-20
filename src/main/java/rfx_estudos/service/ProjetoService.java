@@ -4,11 +4,15 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,12 +75,15 @@ public class ProjetoService {
         List<Projeto> projetos = categoriaId == null
                 ? projetoRepository.findAllByOrderByDataFimAscNomeAsc()
                 : projetoRepository.findByCategoriaIdOrderByDataFimAscNomeAsc(categoriaId);
-        return projetos.stream()
+        List<Projeto> projetosFiltrados = projetos.stream()
                 .filter(p -> materiaId == null || p.getMaterias().stream().anyMatch(m -> m.getId().equals(materiaId)))
                 .filter(p -> statusNormalizado == null || p.getStatus().equals(statusNormalizado))
                 .filter(p -> prazoAte == null || (p.getDataFim() != null && !p.getDataFim().isAfter(prazoAte)))
                 .filter(p -> termo.isEmpty() || p.getNome().toLowerCase(Locale.ROOT).contains(termo))
-                .map(this::paraDTO)
+                .toList();
+        ProjetoAgregados agregados = carregarAgregados(projetosFiltrados);
+        return projetosFiltrados.stream()
+                .map(projeto -> paraDTO(projeto, agregados))
                 .toList();
     }
 
@@ -438,11 +445,89 @@ public class ProjetoService {
                 registros, progresso, minutosRegistros, totalMinutos, projeto.getCriadoEm(), projeto.getAtualizadoEm());
     }
 
+    private ProjetoDTO paraDTO(Projeto projeto, ProjetoAgregados agregados) {
+        List<ProjetoEtapa> etapasEntidades = agregados.etapas().getOrDefault(projeto.getId(), List.of());
+        List<ProjetoEtapaDTO> etapas = etapasEntidades.stream()
+                .map(etapa -> paraEtapaDTO(
+                        etapa,
+                        agregados.tarefas().getOrDefault(etapa.getId(), List.of())))
+                .toList();
+        List<ProjetoHora> horas = agregados.horas().getOrDefault(projeto.getId(), List.of());
+        List<Registro> registros = agregados.registros().getOrDefault(projeto.getId(), List.of());
+        int concluidas = (int) etapasEntidades.stream().filter(e -> "CONCLUIDA".equals(e.getStatus())).count();
+        int progresso = etapas.isEmpty() ? 0 : (int) Math.round(concluidas * 100.0 / etapas.size());
+        int minutosRegistros = registros.stream().mapToInt(this::minutosDoRegistro).sum();
+        int totalMinutos = horas.stream().mapToInt(ProjetoHora::getMinutos).sum() + minutosRegistros;
+        return new ProjetoDTO(
+                projeto.getId(), projeto.getCategoria(), projeto.getNome(), projeto.getObjetivo(),
+                projeto.getDataInicio(), projeto.getDataFim(), projeto.getStatus(), projeto.getPrioridade(),
+                projeto.getMaterias().stream().sorted((a, b) -> a.getNome().compareToIgnoreCase(b.getNome())).toList(),
+                projeto.getMateriais().stream().sorted((a, b) -> a.getNome().compareToIgnoreCase(b.getNome())).toList(),
+                projeto.getPlanejamentos().stream().sorted((a, b) -> a.getNome().compareToIgnoreCase(b.getNome())).toList(),
+                etapas, horas,
+                agregados.links().getOrDefault(projeto.getId(), List.of()),
+                agregados.observacoes().getOrDefault(projeto.getId(), List.of()),
+                agregados.historicos().getOrDefault(projeto.getId(), List.of()),
+                registros, progresso, minutosRegistros, totalMinutos,
+                projeto.getCriadoEm(), projeto.getAtualizadoEm());
+    }
+
+    private ProjetoAgregados carregarAgregados(List<Projeto> projetos) {
+        if (projetos.isEmpty()) return ProjetoAgregados.vazio();
+
+        List<Long> projetoIds = projetos.stream().map(Projeto::getId).toList();
+        List<ProjetoEtapa> etapas = etapaRepository
+                .findByProjetoIdInOrderByProjetoIdAscOrdemAsc(projetoIds);
+        List<Long> etapaIds = etapas.stream().map(ProjetoEtapa::getId).toList();
+        List<ProjetoTarefa> tarefas = etapaIds.isEmpty()
+                ? List.of()
+                : tarefaRepository.findByEtapaIdInOrderByEtapaIdAscOrdemAsc(etapaIds);
+
+        return new ProjetoAgregados(
+                agrupar(etapas, etapa -> etapa.getProjeto().getId()),
+                agrupar(tarefas, tarefa -> tarefa.getEtapa().getId()),
+                agrupar(horaRepository.findByProjetoIdInOrderByProjetoIdAscDataDescCriadoEmDesc(projetoIds),
+                        hora -> hora.getProjeto().getId()),
+                agrupar(linkRepository.findByProjetoIdInOrderByProjetoIdAscTituloAsc(projetoIds),
+                        link -> link.getProjeto().getId()),
+                agrupar(observacaoRepository.findByProjetoIdInOrderByProjetoIdAscCriadoEmDesc(projetoIds),
+                        observacao -> observacao.getProjeto().getId()),
+                agrupar(historicoRepository.findByProjetoIdInOrderByProjetoIdAscConcluidaEmDesc(projetoIds),
+                        historico -> historico.getProjeto().getId()),
+                agrupar(registroRepository.findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(projetoIds),
+                        registro -> registro.getProjeto().getId()));
+    }
+
+    private <T> Map<Long, List<T>> agrupar(List<T> itens, Function<T, Long> chave) {
+        return itens.stream().collect(Collectors.groupingBy(chave, Collectors.toList()));
+    }
+
     private ProjetoEtapaDTO paraEtapaDTO(ProjetoEtapa etapa) {
+        return paraEtapaDTO(etapa, tarefaRepository.findByEtapaIdOrderByOrdemAsc(etapa.getId()));
+    }
+
+    private ProjetoEtapaDTO paraEtapaDTO(ProjetoEtapa etapa, List<ProjetoTarefa> tarefas) {
         return new ProjetoEtapaDTO(
                 etapa.getId(), etapa.getNome(), etapa.getDescricao(), etapa.getOrdem(), etapa.getDataFim(),
                 etapa.getStatus(), etapa.getEstimativaMinutos(), etapa.getConcluidaEm(), etapa.getCriadoEm(),
-                tarefaRepository.findByEtapaIdOrderByOrdemAsc(etapa.getId()));
+                tarefas);
+    }
+
+    private record ProjetoAgregados(
+            Map<Long, List<ProjetoEtapa>> etapas,
+            Map<Long, List<ProjetoTarefa>> tarefas,
+            Map<Long, List<ProjetoHora>> horas,
+            Map<Long, List<ProjetoLink>> links,
+            Map<Long, List<ProjetoObservacao>> observacoes,
+            Map<Long, List<ProjetoEtapaHistorico>> historicos,
+            Map<Long, List<Registro>> registros) {
+
+        static ProjetoAgregados vazio() {
+            return new ProjetoAgregados(
+                    Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(),
+                    Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(),
+                    Collections.emptyMap());
+        }
     }
 
     private int minutosDoRegistro(Registro registro) {

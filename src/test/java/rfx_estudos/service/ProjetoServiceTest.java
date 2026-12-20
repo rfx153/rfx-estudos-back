@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,22 +86,28 @@ class ProjetoServiceTest {
     void deveCalcularProgressoETempoDoProjeto() {
         Projeto projeto = new Projeto(); projeto.setId(1L); projeto.setNome("Projeto");
         projeto.setCategoria(categoria(1L, "CONCURSO"));
-        ProjetoEtapa concluida = new ProjetoEtapa(); concluida.setStatus("CONCLUIDA"); concluida.setOrdem(1);
-        ProjetoEtapa pendente = new ProjetoEtapa(); pendente.setStatus("NAO_INICIADA"); pendente.setOrdem(2);
-        ProjetoHora hora = new ProjetoHora(); hora.setMinutos(95); hora.setData(LocalDate.now());
+        ProjetoEtapa concluida = etapa(10L, projeto, 1); concluida.setStatus("CONCLUIDA");
+        ProjetoEtapa pendente = etapa(20L, projeto, 2); pendente.setStatus("NAO_INICIADA");
+        ProjetoHora hora = new ProjetoHora(); hora.setProjeto(projeto); hora.setMinutos(95); hora.setData(LocalDate.now());
+        var registro = horaRegistro(65); registro.setProjeto(projeto);
         when(projetoRepository.findAllByOrderByDataFimAscNomeAsc()).thenReturn(List.of(projeto));
-        when(etapaRepository.findByProjetoIdOrderByOrdemAsc(1L)).thenReturn(List.of(concluida, pendente));
-        when(horaRepository.findByProjetoIdOrderByDataDescCriadoEmDesc(1L)).thenReturn(List.of(hora));
-        when(linkRepository.findByProjetoIdOrderByTituloAsc(1L)).thenReturn(List.of());
-        when(observacaoRepository.findByProjetoIdOrderByCriadoEmDesc(1L)).thenReturn(List.of());
-        when(historicoRepository.findByProjetoIdOrderByConcluidaEmDesc(1L)).thenReturn(List.of());
-        when(registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(1L)).thenReturn(List.of(horaRegistro(65)));
+        when(etapaRepository.findByProjetoIdInOrderByProjetoIdAscOrdemAsc(List.of(1L)))
+                .thenReturn(List.of(concluida, pendente));
+        when(tarefaRepository.findByEtapaIdInOrderByEtapaIdAscOrdemAsc(List.of(10L, 20L)))
+                .thenReturn(List.of());
+        when(horaRepository.findByProjetoIdInOrderByProjetoIdAscDataDescCriadoEmDesc(List.of(1L)))
+                .thenReturn(List.of(hora));
+        when(registroRepository.findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(List.of(1L)))
+                .thenReturn(List.of(registro));
 
         ProjetoDTO resumo = service.listar(null, null, null, null, null).get(0);
 
         assertThat(resumo.progresso()).isEqualTo(50);
         assertThat(resumo.minutosRegistros()).isEqualTo(65);
         assertThat(resumo.totalMinutos()).isEqualTo(160);
+        verify(etapaRepository, never()).findByProjetoIdOrderByOrdemAsc(1L);
+        verify(horaRepository, never()).findByProjetoIdOrderByDataDescCriadoEmDesc(1L);
+        verify(registroRepository, never()).findByProjetoIdOrderByDataEstudoDescIdDesc(1L);
     }
 
     @Test

@@ -19,6 +19,9 @@ public interface RegistroRepository extends JpaRepository<Registro, Long> {
     @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "projetoTarefa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
     List<Registro> findByProjetoIdOrderByDataEstudoDescIdDesc(Long projetoId);
 
+    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "projetoTarefa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
+    List<Registro> findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(List<Long> projetoIds);
+
     boolean existsByProjetoId(Long projetoId);
 
     boolean existsByProjetoIdAndPlanejamentoId(Long projetoId, Long planejamentoId);
