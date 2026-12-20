@@ -65,9 +65,16 @@ curl -i http://localhost:8080/api/ping
 O endpoint deve responder com o status HTTP `204`.
 
 O acesso aos endpoints, com exceção de `/api/ping`, exige autenticação HTTP
-Basic. Configure `RFX_AUTH_USERNAME` e `RFX_AUTH_PASSWORD` no ambiente do
-backend. Em produção, essas duas variáveis são obrigatórias e o acesso deve
-sempre usar HTTPS. O health check da hospedagem deve apontar para `/api/ping`.
+Basic. Na primeira execução com a tabela `usuarios` vazia, configure
+`RFX_BOOTSTRAP_USERNAME`, `RFX_BOOTSTRAP_PASSWORD` e `RFX_BOOTSTRAP_NAME`. O
+backend cria um administrador e salva somente o hash BCrypt da senha. Depois
+disso, as variáveis de bootstrap podem ser removidas. Alterá-las não troca a
+senha de um usuário existente.
+
+Para facilitar o primeiro deploy da migração, `RFX_AUTH_USERNAME` e
+`RFX_AUTH_PASSWORD` ainda são aceitas como fallback das variáveis de bootstrap.
+Em produção, o acesso deve sempre usar HTTPS e o health check da hospedagem deve
+apontar para `/api/ping`.
 
 Para desligar o login temporariamente, defina `RFX_AUTH_ENABLED=false`. No
 front-end, mantenha `authEnabled` habilitado nos dois arquivos de ambiente.
@@ -117,8 +124,9 @@ SPRING_DATASOURCE_USERNAME=rfx_estudos
 SPRING_DATASOURCE_PASSWORD=rfx_estudos
 SPRING_FLYWAY_ENABLED=true
 RFX_AUTH_ENABLED=true
-RFX_AUTH_USERNAME=rfx
-RFX_AUTH_PASSWORD=troque-por-uma-senha-forte
+RFX_BOOTSTRAP_USERNAME=rfx
+RFX_BOOTSTRAP_PASSWORD=troque-por-uma-senha-forte
+RFX_BOOTSTRAP_NAME=Administrador
 FRONTEND_LOCAL_URL=http://localhost:4200
 ```
 

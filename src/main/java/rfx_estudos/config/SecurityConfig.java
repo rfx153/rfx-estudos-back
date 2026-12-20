@@ -9,25 +9,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
-
-    @Value("${app.auth.username}")
-    private String username;
-
-    @Value("${app.auth.password}")
-    private String password;
 
     @Value("${app.frontend.url}")
     private String frontendUrl;
@@ -36,21 +26,6 @@ public class SecurityConfig {
     @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
-    UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-        if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
-            throw new IllegalStateException(
-                    "Login habilitado, mas RFX_AUTH_USERNAME e RFX_AUTH_PASSWORD nao foram configurados");
-        }
-
-        return new InMemoryUserDetailsManager(
-                User.withUsername(username.trim())
-                        .password(passwordEncoder.encode(password))
-                        .roles("USER")
-                        .build());
     }
 
     @Bean
