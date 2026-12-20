@@ -1,5 +1,6 @@
 package rfx_estudos.config;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -67,7 +68,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(frontendUrl));
+        configuration.setAllowedOriginPatterns(frontendOriginPatterns());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         configuration.setAllowCredentials(false);
@@ -76,5 +77,19 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    private List<String> frontendOriginPatterns() {
+        String origemPrincipal = frontendUrl.trim().replaceFirst("/+$", "");
+        List<String> origens = new ArrayList<>();
+        origens.add(origemPrincipal);
+
+        String sufixoVercel = ".vercel.app";
+        if (origemPrincipal.startsWith("https://") && origemPrincipal.endsWith(sufixoVercel)) {
+            String projeto = origemPrincipal.substring(0, origemPrincipal.length() - sufixoVercel.length());
+            origens.add(projeto + "-*" + sufixoVercel);
+        }
+
+        return origens;
     }
 }

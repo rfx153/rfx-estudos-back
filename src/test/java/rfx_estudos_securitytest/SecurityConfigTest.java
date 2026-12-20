@@ -1,7 +1,9 @@
 package rfx_estudos_securitytest;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.Mockito.mock;
@@ -17,11 +19,12 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,7 +43,7 @@ import rfx_estudos.service.UsuarioAdminService;
 @Import({SecurityConfig.class, AuthController.class, PingController.class, UsuarioAdminController.class})
 @TestPropertySource(properties = {
         "app.auth.enabled=true",
-        "app.frontend.url=http://localhost:4200"
+        "app.frontend.url=https://rfx-estudos-front.vercel.app"
 })
 class SecurityConfigTest {
 
@@ -52,16 +55,20 @@ class SecurityConfigTest {
 
         @Bean
         UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-            return new InMemoryUserDetailsManager(
-                    UsuarioPrincipal.from(Usuario.criar(
-                            "rafael",
-                            passwordEncoder.encode("senha-segura"),
-                            "Rafael",
-                            UsuarioRole.ADMIN)),
-                    User.withUsername("maria")
-                            .password(passwordEncoder.encode("senha-maria"))
-                            .roles("USER")
-                            .build());
+            var administrador = UsuarioPrincipal.from(Usuario.criar(
+                    "rafael",
+                    passwordEncoder.encode("senha-segura"),
+                    "Rafael",
+                    UsuarioRole.ADMIN));
+            String senhaUsuario = passwordEncoder.encode("senha-maria");
+            return username -> switch (username) {
+                case "rafael" -> administrador;
+                case "maria" -> User.withUsername("maria")
+                        .password(senhaUsuario)
+                        .roles("USER")
+                        .build();
+                default -> throw new UsernameNotFoundException("Usuario nao encontrado");
+            };
         }
 
         @Bean
@@ -103,6 +110,22 @@ class SecurityConfigTest {
     }
 
     @Test
+    void devePermitirCorsDoDominioPrincipalEDosDeploymentsDoProjetoNaVercel() throws Exception {
+        validarPreflight("https://rfx-estudos-front.vercel.app");
+        validarPreflight("https://rfx-estudos-front-bx66wdhd9-rfx153.vercel.app");
+    }
+
+    @Test
+    void deveRecusarCorsDeOutroProjetoNaVercel() throws Exception {
+        mockMvc.perform(options("/api/registros")
+                        .header(HttpHeaders.ORIGIN, "https://outro-projeto.vercel.app")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                "authorization,content-type"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void devePermitirAdministracaoDeUsuariosSomenteParaAdmin() throws Exception {
         mockMvc.perform(get("/api/admin/usuarios")
                         .header("Authorization", basic("maria", "senha-maria")))
@@ -127,5 +150,15 @@ class SecurityConfigTest {
     private String basic(String username, String password) {
         String credentials = username + ":" + password;
         return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void validarPreflight(String origem) throws Exception {
+        mockMvc.perform(options("/api/registros")
+                        .header(HttpHeaders.ORIGIN, origem)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origem));
     }
 }
