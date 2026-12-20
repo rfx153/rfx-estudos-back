@@ -64,10 +64,13 @@ curl -i http://localhost:8080/api/ping
 
 O endpoint deve responder com o status HTTP `204`.
 
-O login está temporariamente desativado. Para reativá-lo depois, defina
-`RFX_AUTH_ENABLED=true`, `RFX_AUTH_USERNAME` e `RFX_AUTH_PASSWORD` no ambiente
-do backend. No front-end, altere `authEnabled` nos dois arquivos de ambiente.
-Em produção, use HTTPS.
+O acesso aos endpoints, com exceção de `/api/ping`, exige autenticação HTTP
+Basic. Configure `RFX_AUTH_USERNAME` e `RFX_AUTH_PASSWORD` no ambiente do
+backend. Em produção, essas duas variáveis são obrigatórias e o acesso deve
+sempre usar HTTPS. O health check da hospedagem deve apontar para `/api/ping`.
+
+Para desligar o login temporariamente, defina `RFX_AUTH_ENABLED=false`. No
+front-end, mantenha `authEnabled` habilitado nos dois arquivos de ambiente.
 
 No perfil local, a origem do front-end é `http://localhost:4200` por padrão.
 Se o Angular estiver usando outra porta, ajuste `FRONTEND_LOCAL_URL` no `.env`.
@@ -113,7 +116,7 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/rfx_estudos
 SPRING_DATASOURCE_USERNAME=rfx_estudos
 SPRING_DATASOURCE_PASSWORD=rfx_estudos
 SPRING_FLYWAY_ENABLED=true
-RFX_AUTH_ENABLED=false
+RFX_AUTH_ENABLED=true
 RFX_AUTH_USERNAME=rfx
 RFX_AUTH_PASSWORD=troque-por-uma-senha-forte
 FRONTEND_LOCAL_URL=http://localhost:4200

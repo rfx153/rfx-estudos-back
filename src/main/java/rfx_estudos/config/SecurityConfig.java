@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -40,8 +41,13 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
     UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
+        if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
+            throw new IllegalStateException(
+                    "Login habilitado, mas RFX_AUTH_USERNAME e RFX_AUTH_PASSWORD nao foram configurados");
+        }
+
         return new InMemoryUserDetailsManager(
-                User.withUsername(username)
+                User.withUsername(username.trim())
                         .password(passwordEncoder.encode(password))
                         .roles("USER")
                         .build());
