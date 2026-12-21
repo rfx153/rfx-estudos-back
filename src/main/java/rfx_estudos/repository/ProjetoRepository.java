@@ -1,6 +1,7 @@
 package rfx_estudos.repository;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,10 @@ public interface ProjetoRepository extends JpaRepository<Projeto, Long> {
 
     @EntityGraph(attributePaths = {"categoria", "materias", "materiais", "materiais.tipoMaterial", "planejamentos"})
     List<Projeto> findByCategoriaIdOrderByDataFimAscNomeAsc(Long categoriaId);
+
+    @Override
+    @EntityGraph(attributePaths = {"categoria", "materias", "materiais", "materiais.tipoMaterial", "planejamentos"})
+    Optional<Projeto> findById(Long id);
 
     boolean existsByPlanejamentosId(Long planejamentoId);
 

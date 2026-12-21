@@ -13,7 +13,6 @@ import rfx_estudos.service.ProjetoService;
 
 @RestController
 @RequestMapping("/api/projetos")
-@CrossOrigin(origins = "${app.frontend.url}")
 public class ProjetoController {
     private final ProjetoService service;
 

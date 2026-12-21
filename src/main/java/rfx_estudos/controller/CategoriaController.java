@@ -11,7 +11,6 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("/api/categorias")
-@CrossOrigin(origins = "${app.frontend.url}")
 public class CategoriaController {
 
     private static final String COR_PADRAO = "#64748B";

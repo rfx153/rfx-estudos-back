@@ -1,6 +1,7 @@
 package rfx_estudos.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,10 +12,13 @@ import java.util.Optional;
 
 @Repository
 public interface AssuntoRepository extends JpaRepository<Assunto, Long> {
+    @EntityGraph(attributePaths = "materia")
     List<Assunto> findAllByOrderByNomeAsc();
 
+    @EntityGraph(attributePaths = "materia")
     List<Assunto> findByAtivoTrueAndMateriaAtivoTrueOrderByNomeAsc();
 
+    @EntityGraph(attributePaths = "materia")
     List<Assunto> findByMateriaIdAndAtivoTrueAndMateriaAtivoTrueOrderByNomeAsc(Long materiaId);
 
     Optional<Assunto> findByIdAndAtivoTrue(Long id);

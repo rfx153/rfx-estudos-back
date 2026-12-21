@@ -43,7 +43,8 @@ import rfx_estudos.service.UsuarioAdminService;
 @Import({SecurityConfig.class, AuthController.class, PingController.class, UsuarioAdminController.class})
 @TestPropertySource(properties = {
         "app.auth.enabled=true",
-        "app.frontend.url=https://rfx-estudos-front.vercel.app"
+        "app.frontend.url=https://rfx-estudos-front.vercel.app",
+        "app.frontend.urls=https://rfx-estudos-front.vercel.app,https://rfx-estudos.vercel.app,http://localhost:4200"
 })
 class SecurityConfigTest {
 
@@ -113,6 +114,8 @@ class SecurityConfigTest {
     void devePermitirCorsDoDominioPrincipalEDosDeploymentsDoProjetoNaVercel() throws Exception {
         validarPreflight("https://rfx-estudos-front.vercel.app");
         validarPreflight("https://rfx-estudos-front-bx66wdhd9-rfx153.vercel.app");
+        validarPreflight("https://rfx-estudos.vercel.app");
+        validarPreflight("http://localhost:4200");
     }
 
     @Test

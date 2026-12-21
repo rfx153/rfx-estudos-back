@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +21,6 @@ import rfx_estudos.service.TipoMaterialService;
 
 @RestController
 @RequestMapping("/api/tipos-material")
-@CrossOrigin(origins = "${app.frontend.url}")
 public class TipoMaterialController {
 
     private final TipoMaterialService service;

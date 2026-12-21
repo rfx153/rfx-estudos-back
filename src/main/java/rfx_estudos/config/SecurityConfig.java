@@ -25,8 +25,8 @@ import rfx_estudos.security.CachedBasicAuthenticationProvider;
 @Configuration
 public class SecurityConfig {
 
-    @Value("${app.frontend.url}")
-    private String frontendUrl;
+    @Value("${app.frontend.urls:${app.frontend.url}}")
+    private String frontendUrls;
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -95,16 +95,19 @@ public class SecurityConfig {
     }
 
     private List<String> frontendOriginPatterns() {
-        String origemPrincipal = frontendUrl.trim().replaceFirst("/+$", "");
         List<String> origens = new ArrayList<>();
-        origens.add(origemPrincipal);
+        for (String frontendUrl : frontendUrls.split(",")) {
+            String origem = frontendUrl.trim().replaceFirst("/+$", "");
+            if (origem.isEmpty() || origens.contains(origem)) continue;
+            origens.add(origem);
 
-        String sufixoVercel = ".vercel.app";
-        if (origemPrincipal.startsWith("https://") && origemPrincipal.endsWith(sufixoVercel)) {
-            String projeto = origemPrincipal.substring(0, origemPrincipal.length() - sufixoVercel.length());
-            origens.add(projeto + "-*" + sufixoVercel);
+            String sufixoVercel = ".vercel.app";
+            if (origem.startsWith("https://") && origem.endsWith(sufixoVercel)) {
+                String projeto = origem.substring(0, origem.length() - sufixoVercel.length());
+                String previews = projeto + "-*" + sufixoVercel;
+                if (!origens.contains(previews)) origens.add(previews);
+            }
         }
-
         return origens;
     }
 }
