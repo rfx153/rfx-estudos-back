@@ -16,9 +16,7 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
     @EntityGraph(attributePaths = {
         "materia",
         "planejamentoGrupoMateria",
-        "registroConclusao",
-        "registroConclusao.materia",
-        "registroConclusao.planejamentoMateria.planejamentoGrupoMateria"
+        "registroConclusao"
     })
     List<CicloItem> findByCicloIdOrderByOrdemAsc(Long cicloId);
 

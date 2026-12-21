@@ -10,14 +10,17 @@ import rfx_estudos.domain.Projeto;
 import rfx_estudos.dto.ProjetoOpcaoDTO;
 
 public interface ProjetoRepository extends JpaRepository<Projeto, Long> {
-    @EntityGraph(attributePaths = {"categoria", "materias", "materiais", "materiais.tipoMaterial", "planejamentos"})
+    // As coleções são carregadas em lote pelo default_batch_fetch_size. Buscar as
+    // três coleções no mesmo EntityGraph cria um produto cartesiano grande e pode
+    // derrubar a consulta antes mesmo de o serviço montar o DTO.
+    @EntityGraph(attributePaths = "categoria")
     List<Projeto> findAllByOrderByDataFimAscNomeAsc();
 
-    @EntityGraph(attributePaths = {"categoria", "materias", "materiais", "materiais.tipoMaterial", "planejamentos"})
+    @EntityGraph(attributePaths = "categoria")
     List<Projeto> findByCategoriaIdOrderByDataFimAscNomeAsc(Long categoriaId);
 
     @Override
-    @EntityGraph(attributePaths = {"categoria", "materias", "materiais", "materiais.tipoMaterial", "planejamentos"})
+    @EntityGraph(attributePaths = "categoria")
     Optional<Projeto> findById(Long id);
 
     boolean existsByPlanejamentosId(Long planejamentoId);
