@@ -4,9 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-import org.hibernate.annotations.NotFound;
-import org.hibernate.annotations.NotFoundAction;
-
 @Entity
 @Table(name = "registros")
 public class Registro extends EntidadeDoUsuario {
@@ -28,10 +25,6 @@ public class Registro extends EntidadeDoUsuario {
     @JoinColumn(name = "assunto_fk")
     private Assunto assunto;
 
-    // Dados legados podem conter uma discursiva associada a outro tenant. O
-    // filtro multiusuário deve ocultar essa associação, sem impedir a leitura
-    // do registro e, por consequência, das listas de ciclos e projetos.
-    @NotFound(action = NotFoundAction.IGNORE)
     @OneToOne(mappedBy = "registro", cascade = CascadeType.ALL, orphanRemoval = true)
     private RegistroDiscursiva discursiva;
 
