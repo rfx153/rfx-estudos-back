@@ -16,6 +16,7 @@ import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.domain.PlanejamentoGrupoMateria;
 import rfx_estudos.dto.CicloItemDTO;
+import rfx_estudos.dto.CicloItemLeituraDTO;
 import rfx_estudos.dto.CicloReordenacaoDTO;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.CicloRepository;
@@ -89,11 +90,15 @@ public class CicloService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<List<CicloItem>> listarItens(Long cicloId) {
+    public Optional<List<CicloItemLeituraDTO>> listarItens(Long cicloId) {
         if (!cicloRepository.existsById(cicloId)) {
             return Optional.empty();
         }
-        return Optional.of(cicloItemRepository.findByCicloIdOrderByOrdemAsc(cicloId));
+        return Optional.of(cicloItemRepository
+                .listarItensParaLeitura(cicloId, usuarioAtual.id())
+                .stream()
+                .map(CicloItemLeituraDTO::from)
+                .toList());
     }
 
     @Transactional

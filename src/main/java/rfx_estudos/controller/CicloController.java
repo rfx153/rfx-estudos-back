@@ -21,6 +21,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import rfx_estudos.domain.Ciclo;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.dto.CicloItemDTO;
+import rfx_estudos.dto.CicloItemLeituraDTO;
 import rfx_estudos.dto.CicloReordenacaoDTO;
 import rfx_estudos.service.CicloConflitoException;
 import rfx_estudos.service.CicloService;
@@ -78,7 +79,7 @@ public class CicloController {
     }
 
     @GetMapping("/{cicloId}/itens")
-    public ResponseEntity<List<CicloItem>> listarItens(@PathVariable Long cicloId) {
+    public ResponseEntity<List<CicloItemLeituraDTO>> listarItens(@PathVariable Long cicloId) {
         return cicloService.listarItens(cicloId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

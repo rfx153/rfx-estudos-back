@@ -10,8 +10,74 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import rfx_estudos.domain.CicloItem;
+import rfx_estudos.dto.CicloItemLeituraLinha;
 
 public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
+
+    @Query(value = """
+            SELECT item.id AS "id",
+                   item.usuario_fk AS "usuarioId",
+                   item.concluido_em AS "concluidoEm",
+                   item.ordem AS "ordem",
+                   item.ativo AS "ativo",
+                   materia.id AS "materiaId",
+                   materia.nome AS "materiaNome",
+                   materia.ativo AS "materiaAtiva",
+                   grupo.id AS "grupoId",
+                   grupo.nome AS "grupoNome",
+                   grupo.peso AS "grupoPeso",
+                   grupo.dificuldade AS "grupoDificuldade",
+                   grupo.ordem AS "grupoOrdem",
+                   grupo.data_prevista AS "grupoDataPrevista",
+                   grupo.data_finalizada AS "grupoDataFinalizada",
+                   grupo.observacoes AS "grupoObservacoes",
+                   registro.id AS "registroId",
+                   registro.usuario_fk AS "registroUsuarioId",
+                   registro.concluido AS "registroConcluido",
+                   registro.questoes_feitas AS "registroQuestoesFeitas",
+                   registro.questoes_acertadas AS "registroQuestoesAcertadas",
+                   registro.data_estudo AS "registroDataEstudo",
+                   registro.horario_inicio AS "registroHorarioInicio",
+                   registro.tempo_estudado AS "registroTempoEstudado",
+                   registro.observacoes AS "registroObservacoes",
+                   registro_materia.id AS "registroMateriaId",
+                   registro_materia.nome AS "registroMateriaNome",
+                   registro_materia.ativo AS "registroMateriaAtiva",
+                   registro_planejamento_materia.id AS "registroPlanejamentoMateriaId",
+                   registro_grupo.id AS "registroGrupoId",
+                   registro_grupo.nome AS "registroGrupoNome",
+                   registro_grupo.peso AS "registroGrupoPeso",
+                   registro_grupo.dificuldade AS "registroGrupoDificuldade",
+                   registro_grupo.ordem AS "registroGrupoOrdem",
+                   registro_grupo.data_prevista AS "registroGrupoDataPrevista",
+                   registro_grupo.data_finalizada AS "registroGrupoDataFinalizada",
+                   registro_grupo.observacoes AS "registroGrupoObservacoes"
+              FROM ciclo_itens item
+              LEFT JOIN materias materia
+                ON materia.id = item.materia_fk
+               AND materia.usuario_fk = item.usuario_fk
+              LEFT JOIN planejamento_grupos_materias grupo
+                ON grupo.id = item.planejamento_grupo_materia_fk
+               AND grupo.usuario_fk = item.usuario_fk
+              LEFT JOIN registros registro
+                ON registro.id = item.registro_conclusao_fk
+               AND registro.usuario_fk = item.usuario_fk
+              LEFT JOIN materias registro_materia
+                ON registro_materia.id = registro.materia_fk
+               AND registro_materia.usuario_fk = item.usuario_fk
+              LEFT JOIN planejamento_materias registro_planejamento_materia
+                ON registro_planejamento_materia.id = registro.planejamento_materia_fk
+               AND registro_planejamento_materia.usuario_fk = item.usuario_fk
+              LEFT JOIN planejamento_grupos_materias registro_grupo
+                ON registro_grupo.id = registro_planejamento_materia.planejamento_grupo_materia_fk
+               AND registro_grupo.usuario_fk = item.usuario_fk
+             WHERE item.ciclo_fk = :cicloId
+               AND item.usuario_fk = :usuarioId
+             ORDER BY item.ordem
+            """, nativeQuery = true)
+    List<CicloItemLeituraLinha> listarItensParaLeitura(
+            @Param("cicloId") Long cicloId,
+            @Param("usuarioId") Long usuarioId);
 
     @EntityGraph(attributePaths = {
         "materia",
