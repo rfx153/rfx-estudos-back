@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import rfx_estudos.domain.Registro;
 import rfx_estudos.dto.PlanejamentoAproveitamentoDTO;
+import rfx_estudos.dto.ProjetoRegistroLeituraLinha;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,11 +17,66 @@ import java.util.Optional;
 
 @Repository
 public interface RegistroRepository extends JpaRepository<Registro, Long> {
-    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "projetoTarefa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
-    List<Registro> findByProjetoIdOrderByDataEstudoDescIdDesc(Long projetoId);
-
-    @EntityGraph(attributePaths = {"materia", "tipoRegistro", "planejamento", "projetoEtapa", "projetoTarefa", "planejamentoProjetoEtapa", "planejamentoTarefa"})
-    List<Registro> findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(List<Long> projetoIds);
+    @Query(value = """
+            SELECT registro.id AS "id",
+                   registro.projeto_fk AS "projetoId",
+                   registro.usuario_fk AS "usuarioId",
+                   registro.concluido AS "concluido",
+                   registro.questoes_feitas AS "questoesFeitas",
+                   registro.questoes_acertadas AS "questoesAcertadas",
+                   registro.data_estudo AS "dataEstudo",
+                   registro.horario_inicio AS "horarioInicio",
+                   registro.tempo_estudado AS "tempoEstudado",
+                   registro.observacoes AS "observacoes",
+                   materia.id AS "materiaId",
+                   materia.nome AS "materiaNome",
+                   materia.ativo AS "materiaAtiva",
+                   tipo.id AS "tipoRegistroId",
+                   tipo.nome AS "tipoRegistroNome",
+                   tipo.ativo AS "tipoRegistroAtivo",
+                   tipo.codigo AS "tipoRegistroCodigo",
+                   planejamento.id AS "planejamentoId",
+                   planejamento.nome AS "planejamentoNome",
+                   planejamento.ativo AS "planejamentoAtivo",
+                   projeto_etapa.id AS "projetoEtapaId",
+                   projeto_etapa.nome AS "projetoEtapaNome",
+                   projeto_etapa.status AS "projetoEtapaStatus",
+                   projeto_tarefa.id AS "projetoTarefaId",
+                   projeto_tarefa.nome AS "projetoTarefaNome",
+                   projeto_tarefa.status AS "projetoTarefaStatus",
+                   planejamento_etapa.id AS "planejamentoEtapaId",
+                   planejamento_etapa.nome AS "planejamentoEtapaNome",
+                   planejamento_etapa.status AS "planejamentoEtapaStatus",
+                   planejamento_tarefa.id AS "planejamentoTarefaId",
+                   planejamento_tarefa.titulo AS "planejamentoTarefaTitulo",
+                   planejamento_tarefa.concluida AS "planejamentoTarefaConcluida"
+              FROM registros registro
+              LEFT JOIN materias materia
+                ON materia.id = registro.materia_fk
+               AND materia.usuario_fk = registro.usuario_fk
+              LEFT JOIN tipos_registro tipo ON tipo.id = registro.tipo_registro_fk
+              LEFT JOIN planejamentos planejamento
+                ON planejamento.id = registro.planejamento_fk
+               AND planejamento.usuario_fk = registro.usuario_fk
+              LEFT JOIN projeto_etapas projeto_etapa
+                ON projeto_etapa.id = registro.projeto_etapa_fk
+               AND projeto_etapa.usuario_fk = registro.usuario_fk
+              LEFT JOIN projeto_tarefas projeto_tarefa
+                ON projeto_tarefa.id = registro.projeto_tarefa_fk
+               AND projeto_tarefa.usuario_fk = registro.usuario_fk
+              LEFT JOIN planejamento_etapas planejamento_etapa
+                ON planejamento_etapa.id = registro.planejamento_projeto_etapa_fk
+               AND planejamento_etapa.usuario_fk = registro.usuario_fk
+              LEFT JOIN planejamento_tarefas planejamento_tarefa
+                ON planejamento_tarefa.id = registro.planejamento_tarefa_fk
+               AND planejamento_tarefa.usuario_fk = registro.usuario_fk
+             WHERE registro.projeto_fk IN (:projetoIds)
+               AND registro.usuario_fk = :usuarioId
+             ORDER BY registro.projeto_fk, registro.data_estudo DESC, registro.id DESC
+            """, nativeQuery = true)
+    List<ProjetoRegistroLeituraLinha> listarRegistrosDosProjetos(
+            @Param("projetoIds") List<Long> projetoIds,
+            @Param("usuarioId") Long usuarioId);
 
     boolean existsByProjetoId(Long projetoId);
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,8 +32,10 @@ import rfx_estudos.dto.ProjetoDTO;
 import rfx_estudos.dto.ProjetoEtapaDTO;
 import rfx_estudos.dto.ProjetoRequestDTO;
 import rfx_estudos.dto.ProjetoReordenacaoDTO;
+import rfx_estudos.dto.ProjetoRegistroLeituraLinha;
 import rfx_estudos.dto.ProjetoTarefaRequestDTO;
 import rfx_estudos.repository.*;
+import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class ProjetoServiceTest {
@@ -48,6 +51,7 @@ class ProjetoServiceTest {
     @Mock CategoriaService categoriaService;
     @Mock PlanejamentoRepository planejamentoRepository;
     @Mock RegistroRepository registroRepository;
+    @Mock UsuarioAtual usuarioAtual;
     @InjectMocks ProjetoService service;
 
     @Test
@@ -89,7 +93,7 @@ class ProjetoServiceTest {
         ProjetoEtapa concluida = etapa(10L, projeto, 1); concluida.setStatus("CONCLUIDA");
         ProjetoEtapa pendente = etapa(20L, projeto, 2); pendente.setStatus("NAO_INICIADA");
         ProjetoHora hora = new ProjetoHora(); hora.setProjeto(projeto); hora.setMinutos(95); hora.setData(LocalDate.now());
-        var registro = horaRegistro(65); registro.setProjeto(projeto);
+        var registro = horaRegistro(1L, 65);
         when(projetoRepository.findAllByOrderByDataFimAscNomeAsc()).thenReturn(List.of(projeto));
         when(etapaRepository.findByProjetoIdInOrderByProjetoIdAscOrdemAsc(List.of(1L)))
                 .thenReturn(List.of(concluida, pendente));
@@ -97,7 +101,8 @@ class ProjetoServiceTest {
                 .thenReturn(List.of());
         when(horaRepository.findByProjetoIdInOrderByProjetoIdAscDataDescCriadoEmDesc(List.of(1L)))
                 .thenReturn(List.of(hora));
-        when(registroRepository.findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(List.of(1L)))
+        when(usuarioAtual.id()).thenReturn(7L);
+        when(registroRepository.listarRegistrosDosProjetos(List.of(1L), 7L))
                 .thenReturn(List.of(registro));
 
         ProjetoDTO resumo = service.listar(null, null, null, null, null).get(0);
@@ -107,7 +112,7 @@ class ProjetoServiceTest {
         assertThat(resumo.totalMinutos()).isEqualTo(160);
         verify(etapaRepository, never()).findByProjetoIdOrderByOrdemAsc(1L);
         verify(horaRepository, never()).findByProjetoIdOrderByDataDescCriadoEmDesc(1L);
-        verify(registroRepository, never()).findByProjetoIdOrderByDataEstudoDescIdDesc(1L);
+        verify(registroRepository).listarRegistrosDosProjetos(List.of(1L), 7L);
     }
 
     @Test
@@ -200,7 +205,8 @@ class ProjetoServiceTest {
         when(linkRepository.findByProjetoIdOrderByTituloAsc(id)).thenReturn(List.of());
         when(observacaoRepository.findByProjetoIdOrderByCriadoEmDesc(id)).thenReturn(List.of());
         when(historicoRepository.findByProjetoIdOrderByConcluidaEmDesc(id)).thenReturn(List.of());
-        when(registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(id)).thenReturn(List.of());
+        when(usuarioAtual.id()).thenReturn(7L);
+        when(registroRepository.listarRegistrosDosProjetos(List.of(id), 7L)).thenReturn(List.of());
     }
 
     private void prepararAgregadosVaziosExcetoEtapas(Long id) {
@@ -208,7 +214,8 @@ class ProjetoServiceTest {
         when(linkRepository.findByProjetoIdOrderByTituloAsc(id)).thenReturn(List.of());
         when(observacaoRepository.findByProjetoIdOrderByCriadoEmDesc(id)).thenReturn(List.of());
         when(historicoRepository.findByProjetoIdOrderByConcluidaEmDesc(id)).thenReturn(List.of());
-        when(registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(id)).thenReturn(List.of());
+        when(usuarioAtual.id()).thenReturn(7L);
+        when(registroRepository.listarRegistrosDosProjetos(List.of(id), 7L)).thenReturn(List.of());
     }
 
     private List<List<Integer>> capturarOrdensTemporarias() {
@@ -243,9 +250,12 @@ class ProjetoServiceTest {
         Categoria categoria = new Categoria(); categoria.setId(id); categoria.setNome(nome); return categoria;
     }
 
-    private rfx_estudos.domain.Registro horaRegistro(int minutos) {
-        var registro = new rfx_estudos.domain.Registro();
-        registro.setTempoEstudado(java.time.LocalTime.of(minutos / 60, minutos % 60));
+    private ProjetoRegistroLeituraLinha horaRegistro(Long projetoId, int minutos) {
+        ProjetoRegistroLeituraLinha registro = mock(ProjetoRegistroLeituraLinha.class);
+        when(registro.getId()).thenReturn(50L);
+        when(registro.getProjetoId()).thenReturn(projetoId);
+        when(registro.getTempoEstudado())
+                .thenReturn(java.time.LocalTime.of(minutos / 60, minutos % 60));
         return registro;
     }
 }

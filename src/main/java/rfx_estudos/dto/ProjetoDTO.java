@@ -12,7 +12,6 @@ import rfx_estudos.domain.ProjetoHora;
 import rfx_estudos.domain.ProjetoLink;
 import rfx_estudos.domain.ProjetoObservacao;
 import rfx_estudos.domain.Planejamento;
-import rfx_estudos.domain.Registro;
 
 public record ProjetoDTO(
         Long id,
@@ -31,7 +30,7 @@ public record ProjetoDTO(
         List<ProjetoLink> links,
         List<ProjetoObservacao> observacoes,
         List<ProjetoEtapaHistorico> historicoEtapas,
-        List<Registro> registros,
+        List<ProjetoRegistroLeituraDTO> registros,
         int progresso,
         int minutosRegistros,
         int totalMinutos,
