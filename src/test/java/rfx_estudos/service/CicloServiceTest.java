@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,12 +24,10 @@ import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Materia;
 import rfx_estudos.dto.CicloItemDTO;
-import rfx_estudos.dto.CicloItemLeituraLinha;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.CicloRepository;
 import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoMateriaRepository;
-import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class CicloServiceTest {
@@ -41,29 +38,8 @@ class CicloServiceTest {
     @Mock private PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository;
     @Mock private CategoriaService categoriaService;
     @Mock private EntityManager entityManager;
-    @Mock private UsuarioAtual usuarioAtual;
 
     @InjectMocks private CicloService service;
-
-    @Test
-    void deveListarItensSemMaterializarOGrafoDoRegistro() {
-        CicloItemLeituraLinha linha = mock(CicloItemLeituraLinha.class);
-        when(linha.getId()).thenReturn(11L);
-        when(linha.getOrdem()).thenReturn(1);
-        when(linha.getAtivo()).thenReturn(true);
-        when(linha.getRegistroId()).thenReturn(null);
-        when(cicloRepository.existsById(1L)).thenReturn(true);
-        when(usuarioAtual.id()).thenReturn(7L);
-        when(cicloItemRepository.listarItensParaLeitura(1L, 7L))
-                .thenReturn(List.of(linha));
-
-        var itens = service.listarItens(1L).orElseThrow();
-
-        assertThat(itens).hasSize(1);
-        assertThat(itens.get(0).id()).isEqualTo(11L);
-        assertThat(itens.get(0).registroConclusao()).isNull();
-        verify(cicloItemRepository, never()).findByCicloIdOrderByOrdemAsc(1L);
-    }
 
     @Test
     void devePermitirAdicionarMateriaQueJaExisteNoCiclo() {

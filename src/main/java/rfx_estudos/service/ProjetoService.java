@@ -40,7 +40,6 @@ public class ProjetoService {
     private final CategoriaService categoriaService;
     private final PlanejamentoRepository planejamentoRepository;
     private final RegistroRepository registroRepository;
-    private final rfx_estudos.security.UsuarioAtual usuarioAtual;
 
     public ProjetoService(
             ProjetoRepository projetoRepository,
@@ -54,8 +53,7 @@ public class ProjetoService {
             MaterialRepository materialRepository,
             CategoriaService categoriaService,
             PlanejamentoRepository planejamentoRepository,
-            RegistroRepository registroRepository,
-            rfx_estudos.security.UsuarioAtual usuarioAtual) {
+            RegistroRepository registroRepository) {
         this.projetoRepository = projetoRepository;
         this.etapaRepository = etapaRepository;
         this.tarefaRepository = tarefaRepository;
@@ -68,7 +66,6 @@ public class ProjetoService {
         this.categoriaService = categoriaService;
         this.planejamentoRepository = planejamentoRepository;
         this.registroRepository = registroRepository;
-        this.usuarioAtual = usuarioAtual;
     }
 
     @Transactional(readOnly = true)
@@ -431,7 +428,7 @@ public class ProjetoService {
         List<ProjetoEtapa> etapasEntidades = etapaRepository.findByProjetoIdOrderByOrdemAsc(projeto.getId());
         List<ProjetoEtapaDTO> etapas = etapasEntidades.stream().map(this::paraEtapaDTO).toList();
         List<ProjetoHora> horas = horaRepository.findByProjetoIdOrderByDataDescCriadoEmDesc(projeto.getId());
-        List<ProjetoRegistroLeituraDTO> registros = carregarRegistros(List.of(projeto.getId()));
+        List<Registro> registros = registroRepository.findByProjetoIdOrderByDataEstudoDescIdDesc(projeto.getId());
         int concluidas = (int) etapasEntidades.stream().filter(e -> "CONCLUIDA".equals(e.getStatus())).count();
         int progresso = etapas.isEmpty() ? 0 : (int) Math.round(concluidas * 100.0 / etapas.size());
         int minutosRegistros = registros.stream().mapToInt(this::minutosDoRegistro).sum();
@@ -456,8 +453,7 @@ public class ProjetoService {
                         agregados.tarefas().getOrDefault(etapa.getId(), List.of())))
                 .toList();
         List<ProjetoHora> horas = agregados.horas().getOrDefault(projeto.getId(), List.of());
-        List<ProjetoRegistroLeituraDTO> registros = agregados.registros()
-                .getOrDefault(projeto.getId(), List.of());
+        List<Registro> registros = agregados.registros().getOrDefault(projeto.getId(), List.of());
         int concluidas = (int) etapasEntidades.stream().filter(e -> "CONCLUIDA".equals(e.getStatus())).count();
         int progresso = etapas.isEmpty() ? 0 : (int) Math.round(concluidas * 100.0 / etapas.size());
         int minutosRegistros = registros.stream().mapToInt(this::minutosDoRegistro).sum();
@@ -498,16 +494,8 @@ public class ProjetoService {
                         observacao -> observacao.getProjeto().getId()),
                 agrupar(historicoRepository.findByProjetoIdInOrderByProjetoIdAscConcluidaEmDesc(projetoIds),
                         historico -> historico.getProjeto().getId()),
-                agrupar(carregarRegistros(projetoIds), ProjetoRegistroLeituraDTO::projetoId));
-    }
-
-    private List<ProjetoRegistroLeituraDTO> carregarRegistros(List<Long> projetoIds) {
-        if (projetoIds.isEmpty()) return List.of();
-        return registroRepository
-                .listarRegistrosDosProjetos(projetoIds, usuarioAtual.id())
-                .stream()
-                .map(ProjetoRegistroLeituraDTO::from)
-                .toList();
+                agrupar(registroRepository.findByProjetoIdInOrderByProjetoIdAscDataEstudoDescIdDesc(projetoIds),
+                        registro -> registro.getProjeto().getId()));
     }
 
     private <T> Map<Long, List<T>> agrupar(List<T> itens, Function<T, Long> chave) {
@@ -532,7 +520,7 @@ public class ProjetoService {
             Map<Long, List<ProjetoLink>> links,
             Map<Long, List<ProjetoObservacao>> observacoes,
             Map<Long, List<ProjetoEtapaHistorico>> historicos,
-            Map<Long, List<ProjetoRegistroLeituraDTO>> registros) {
+            Map<Long, List<Registro>> registros) {
 
         static ProjetoAgregados vazio() {
             return new ProjetoAgregados(
@@ -542,11 +530,11 @@ public class ProjetoService {
         }
     }
 
-    private int minutosDoRegistro(ProjetoRegistroLeituraDTO registro) {
-        if (registro.tempoEstudado() == null) return 0;
-        return registro.tempoEstudado().getHour() * 60
-                + registro.tempoEstudado().getMinute()
-                + (registro.tempoEstudado().getSecond() >= 30 ? 1 : 0);
+    private int minutosDoRegistro(Registro registro) {
+        if (registro.getTempoEstudado() == null) return 0;
+        return registro.getTempoEstudado().getHour() * 60
+                + registro.getTempoEstudado().getMinute()
+                + (registro.getTempoEstudado().getSecond() >= 30 ? 1 : 0);
     }
 
     private void registrarConclusao(ProjetoEtapa etapa) {
