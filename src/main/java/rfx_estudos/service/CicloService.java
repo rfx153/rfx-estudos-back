@@ -94,15 +94,19 @@ public class CicloService {
         if (!cicloRepository.existsById(cicloId)) {
             return Optional.empty();
         }
-        return Optional.of(cicloItemRepository
+        return Optional.of(listarItensParaLeitura(cicloId));
+    }
+
+    private List<CicloItemLeituraDTO> listarItensParaLeitura(Long cicloId) {
+        return cicloItemRepository
                 .listarItensParaLeitura(cicloId, usuarioAtual.id())
                 .stream()
                 .map(CicloItemLeituraDTO::from)
-                .toList());
+                .toList();
     }
 
     @Transactional
-    public Optional<List<CicloItem>> reiniciar(Long cicloId) {
+    public Optional<List<CicloItemLeituraDTO>> reiniciar(Long cicloId) {
         Optional<Ciclo> ciclo = cicloRepository.findById(cicloId);
         if (ciclo.isEmpty()) return Optional.empty();
 
@@ -114,7 +118,7 @@ public class CicloService {
         cicloItemRepository.saveAllAndFlush(itens);
         ciclo.get().marcarAtualizado();
         cicloRepository.save(ciclo.get());
-        return Optional.of(cicloItemRepository.findByCicloIdOrderByOrdemAsc(cicloId));
+        return Optional.of(listarItensParaLeitura(cicloId));
     }
 
     @Transactional

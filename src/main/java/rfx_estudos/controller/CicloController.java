@@ -104,7 +104,7 @@ public class CicloController {
     }
 
     @PutMapping("/{cicloId}/reiniciar")
-    public ResponseEntity<List<CicloItem>> reiniciar(@PathVariable Long cicloId) {
+    public ResponseEntity<List<CicloItemLeituraDTO>> reiniciar(@PathVariable Long cicloId) {
         return cicloService.reiniciar(cicloId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

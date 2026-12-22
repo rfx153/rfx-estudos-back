@@ -23,11 +23,13 @@ import rfx_estudos.domain.Ciclo;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Materia;
+import rfx_estudos.domain.Registro;
 import rfx_estudos.dto.CicloItemDTO;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.CicloRepository;
 import rfx_estudos.repository.MateriaRepository;
 import rfx_estudos.repository.PlanejamentoGrupoMateriaRepository;
+import rfx_estudos.security.UsuarioAtual;
 
 @ExtendWith(MockitoExtension.class)
 class CicloServiceTest {
@@ -38,6 +40,7 @@ class CicloServiceTest {
     @Mock private PlanejamentoGrupoMateriaRepository planejamentoGrupoMateriaRepository;
     @Mock private CategoriaService categoriaService;
     @Mock private EntityManager entityManager;
+    @Mock private UsuarioAtual usuarioAtual;
 
     @InjectMocks private CicloService service;
 
@@ -150,6 +153,37 @@ class CicloServiceTest {
         assertThat(desmarcado.getConcluidoEm()).isNull();
         assertThat(desmarcado.getRegistroConclusao()).isNull();
         verify(cicloItemRepository).saveAndFlush(item);
+        verify(cicloRepository).save(ciclo);
+    }
+
+    @Test
+    void deveReiniciarCicloELerRespostaPeloMesmoDtoDaListagem() {
+        Ciclo ciclo = new Ciclo();
+        ciclo.setId(1L);
+        CicloItem itemComRegistro = new CicloItem();
+        itemComRegistro.setId(2L);
+        itemComRegistro.setCiclo(ciclo);
+        itemComRegistro.setRegistroConclusao(new Registro());
+        itemComRegistro.setConcluidoEm(LocalDateTime.now());
+        CicloItem itemManual = new CicloItem();
+        itemManual.setId(3L);
+        itemManual.setCiclo(ciclo);
+        itemManual.setConcluidoEm(LocalDateTime.now());
+
+        when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
+        when(cicloItemRepository.findByCicloIdOrderByOrdemAsc(1L))
+                .thenReturn(List.of(itemComRegistro, itemManual));
+        when(usuarioAtual.id()).thenReturn(9L);
+        when(cicloItemRepository.listarItensParaLeitura(1L, 9L)).thenReturn(List.of());
+
+        List<?> itensReiniciados = service.reiniciar(1L).orElseThrow();
+
+        assertThat(itensReiniciados).isEmpty();
+        assertThat(itemComRegistro.getRegistroConclusao()).isNull();
+        assertThat(itemComRegistro.getConcluidoEm()).isNull();
+        assertThat(itemManual.getConcluidoEm()).isNull();
+        verify(cicloItemRepository).saveAllAndFlush(List.of(itemComRegistro, itemManual));
+        verify(cicloItemRepository).listarItensParaLeitura(1L, 9L);
         verify(cicloRepository).save(ciclo);
     }
 
