@@ -64,8 +64,11 @@ curl -i http://localhost:8080/api/ping
 
 O endpoint deve responder com o status HTTP `204`.
 
-O acesso aos endpoints, com exceção de `/api/ping`, exige autenticação HTTP
-Basic. Na primeira execução com a tabela `usuarios` vazia, configure
+O acesso aos endpoints, com exceção de `/api/ping`, exige autenticação. O
+frontend envia HTTP Basic somente no login; depois disso, usa uma sessão em
+cookie `HttpOnly` e um token CSRF, sem salvar a senha no navegador. Clientes de
+API e comandos `curl` podem continuar usando HTTP Basic diretamente. Na
+primeira execução com a tabela `usuarios` vazia, configure
 `RFX_BOOTSTRAP_USERNAME`, `RFX_BOOTSTRAP_PASSWORD` e `RFX_BOOTSTRAP_NAME`. O
 backend cria um administrador e salva somente o hash BCrypt da senha. Depois
 disso, as variáveis de bootstrap podem ser removidas. Alterá-las não troca a

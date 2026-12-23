@@ -2,6 +2,7 @@ package rfx_estudos.config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.servlet.DispatcherType;
 
@@ -21,11 +22,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
 import rfx_estudos.security.CachedBasicAuthenticationProvider;
 
 @Configuration
 public class SecurityConfig {
+
+    private static final Set<String> CSRF_SAFE_METHODS = Set.of("GET", "HEAD", "TRACE", "OPTIONS");
 
     @Value("${app.frontend.urls:${app.frontend.url}}")
     private String frontendUrls;
@@ -33,6 +39,12 @@ public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
     }
 
     @Bean
@@ -47,12 +59,22 @@ public class SecurityConfig {
     @ConditionalOnProperty(prefix = "app.auth", name = "enabled", havingValue = "true")
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            AuthenticationProvider authenticationProvider) throws Exception {
+            AuthenticationProvider authenticationProvider,
+            SecurityContextRepository securityContextRepository) throws Exception {
+        HttpSessionCsrfTokenRepository csrfTokenRepository =
+                new HttpSessionCsrfTokenRepository();
         http
                 .authenticationProvider(authenticationProvider)
                 .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .requireCsrfProtectionMatcher(request ->
+                                request.getHeader("Authorization") == null
+                                        && !CSRF_SAFE_METHODS.contains(request.getMethod())))
+                .securityContext(context ->
+                        context.securityContextRepository(securityContextRepository))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(authorize -> authorize
                         // Mantém a exceção original quando o container encaminha a
                         // requisição para /error. Sem isto, qualquer erro interno era
@@ -92,8 +114,9 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(frontendOriginPatterns());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        configuration.setAllowCredentials(false);
+        configuration.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type", "X-CSRF-TOKEN"));
+        configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

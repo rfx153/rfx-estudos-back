@@ -28,6 +28,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MvcResult;
 
 import rfx_estudos.config.SecurityConfig;
 import rfx_estudos.controller.AuthController;
@@ -104,6 +106,35 @@ class SecurityConfigTest {
     }
 
     @Test
+    void deveCriarSessaoRestaurarNoReloadEEncerrarNoLogout() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .header("Authorization", basic("rafael", "senha-segura")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("rafael"))
+                .andExpect(jsonPath("$.csrfToken").isNotEmpty())
+                .andReturn();
+
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+        String csrfToken = com.jayway.jsonpath.JsonPath.read(
+                login.getResponse().getContentAsString(), "$.csrfToken");
+
+        mockMvc.perform(get("/api/auth/session").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("rafael"));
+
+        mockMvc.perform(post("/api/auth/logout").session(session))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/session").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void deveRecusarSenhaIncorreta() throws Exception {
         mockMvc.perform(get("/api/auth/session")
                         .header("Authorization", basic("rafael", "senha-incorreta")))
@@ -162,6 +193,8 @@ class SecurityConfigTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
                                 "authorization,content-type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origem));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origem))
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
     }
 }
