@@ -23,7 +23,6 @@ import rfx_estudos.domain.Ciclo;
 import rfx_estudos.domain.CicloItem;
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.Materia;
-import rfx_estudos.domain.Registro;
 import rfx_estudos.dto.CicloItemDTO;
 import rfx_estudos.repository.CicloItemRepository;
 import rfx_estudos.repository.CicloRepository;
@@ -157,32 +156,20 @@ class CicloServiceTest {
     }
 
     @Test
-    void deveReiniciarCicloELerRespostaPeloMesmoDtoDaListagem() {
+    void deveReiniciarCicloSemCarregarGrafoDosRegistros() {
         Ciclo ciclo = new Ciclo();
         ciclo.setId(1L);
-        CicloItem itemComRegistro = new CicloItem();
-        itemComRegistro.setId(2L);
-        itemComRegistro.setCiclo(ciclo);
-        itemComRegistro.setRegistroConclusao(new Registro());
-        itemComRegistro.setConcluidoEm(LocalDateTime.now());
-        CicloItem itemManual = new CicloItem();
-        itemManual.setId(3L);
-        itemManual.setCiclo(ciclo);
-        itemManual.setConcluidoEm(LocalDateTime.now());
 
         when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
-        when(cicloItemRepository.findByCicloIdOrderByOrdemAsc(1L))
-                .thenReturn(List.of(itemComRegistro, itemManual));
         when(usuarioAtual.id()).thenReturn(9L);
+        when(cicloItemRepository.reiniciar(1L, 9L)).thenReturn(2);
         when(cicloItemRepository.listarItensParaLeitura(1L, 9L)).thenReturn(List.of());
 
         List<?> itensReiniciados = service.reiniciar(1L).orElseThrow();
 
         assertThat(itensReiniciados).isEmpty();
-        assertThat(itemComRegistro.getRegistroConclusao()).isNull();
-        assertThat(itemComRegistro.getConcluidoEm()).isNull();
-        assertThat(itemManual.getConcluidoEm()).isNull();
-        verify(cicloItemRepository).saveAllAndFlush(List.of(itemComRegistro, itemManual));
+        verify(cicloItemRepository).reiniciar(1L, 9L);
+        verify(cicloItemRepository, never()).findByCicloIdOrderByOrdemAsc(1L);
         verify(cicloItemRepository).listarItensParaLeitura(1L, 9L);
         verify(cicloRepository).save(ciclo);
     }

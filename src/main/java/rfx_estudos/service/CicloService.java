@@ -110,15 +110,15 @@ public class CicloService {
         Optional<Ciclo> ciclo = cicloRepository.findById(cicloId);
         if (ciclo.isEmpty()) return Optional.empty();
 
-        List<CicloItem> itens = cicloItemRepository.findByCicloIdOrderByOrdemAsc(cicloId);
-        itens.forEach(item -> {
-            item.setRegistroConclusao(null);
-            item.setConcluidoEm(null);
-        });
-        cicloItemRepository.saveAllAndFlush(itens);
+        Long usuarioId = usuarioAtual.id();
+        cicloItemRepository.reiniciar(cicloId, usuarioId);
         ciclo.get().marcarAtualizado();
         cicloRepository.save(ciclo.get());
-        return Optional.of(listarItensParaLeitura(cicloId));
+        return Optional.of(cicloItemRepository
+                .listarItensParaLeitura(cicloId, usuarioId)
+                .stream()
+                .map(CicloItemLeituraDTO::from)
+                .toList());
     }
 
     @Transactional

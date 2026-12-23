@@ -79,6 +79,22 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
             @Param("cicloId") Long cicloId,
             @Param("usuarioId") Long usuarioId);
 
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE ciclo_itens
+               SET registro_conclusao_fk = NULL,
+                   concluido_em = NULL
+             WHERE ciclo_fk = :cicloId
+               AND usuario_fk = :usuarioId
+               AND (
+                    registro_conclusao_fk IS NOT NULL
+                    OR concluido_em IS NOT NULL
+               )
+            """, nativeQuery = true)
+    int reiniciar(
+            @Param("cicloId") Long cicloId,
+            @Param("usuarioId") Long usuarioId);
+
     @EntityGraph(attributePaths = {
         "materia",
         "planejamentoGrupoMateria",
