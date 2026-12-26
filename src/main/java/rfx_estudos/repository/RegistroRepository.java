@@ -17,6 +17,28 @@ import java.util.Optional;
 
 @Repository
 public interface RegistroRepository extends JpaRepository<Registro, Long> {
+    interface ResumoPainelLinha {
+        Long getCategoriaId();
+        Long getMinutosSemana();
+        Long getMinutosMes();
+    }
+
+    @Query(value = """
+            SELECT r.categoria_fk AS "categoriaId",
+                   COALESCE(SUM(FLOOR(EXTRACT(EPOCH FROM r.tempo_estudado) / 60))
+                     FILTER (WHERE r.data_estudo BETWEEN :inicioSemana AND :fimSemana), 0)::BIGINT AS "minutosSemana",
+                   COALESCE(SUM(FLOOR(EXTRACT(EPOCH FROM r.tempo_estudado) / 60))
+                     FILTER (WHERE r.data_estudo BETWEEN :inicioMes AND :fimMes), 0)::BIGINT AS "minutosMes"
+              FROM registros r
+             WHERE r.usuario_fk = :usuarioId
+               AND r.data_estudo BETWEEN :inicioConsulta AND :fimConsulta
+             GROUP BY r.categoria_fk
+            """, nativeQuery = true)
+    List<ResumoPainelLinha> resumirPainel(@Param("usuarioId") Long usuarioId,
+            @Param("inicioSemana") LocalDate inicioSemana, @Param("fimSemana") LocalDate fimSemana,
+            @Param("inicioMes") LocalDate inicioMes, @Param("fimMes") LocalDate fimMes,
+            @Param("inicioConsulta") LocalDate inicioConsulta, @Param("fimConsulta") LocalDate fimConsulta);
+
     @Query(value = """
             SELECT registro.id AS "id",
                    registro.projeto_fk AS "projetoId",

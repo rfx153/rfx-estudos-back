@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import rfx_estudos.domain.Registro;
 import rfx_estudos.repository.RegistroRepository;
 import rfx_estudos.service.RegistroService;
+import rfx_estudos.security.UsuarioAtual;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -31,6 +33,26 @@ public class RegistroController {
 
     @Autowired
     private RegistroService registroService;
+
+    @Autowired
+    private UsuarioAtual usuarioAtual;
+
+    public record ResumoPainelCategoria(Long categoriaId, long minutosSemana, long minutosMes) {}
+
+    @GetMapping("/resumo-painel")
+    public List<ResumoPainelCategoria> resumirPainel(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+        LocalDate inicioSemana = data.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        LocalDate fimSemana = inicioSemana.plusDays(6);
+        LocalDate inicioMes = data.withDayOfMonth(1);
+        LocalDate fimMes = data.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth());
+        LocalDate inicioConsulta = inicioSemana.isBefore(inicioMes) ? inicioSemana : inicioMes;
+        LocalDate fimConsulta = fimSemana.isAfter(fimMes) ? fimSemana : fimMes;
+        return registroRepository.resumirPainel(usuarioAtual.id(), inicioSemana, fimSemana, inicioMes,
+                fimMes, inicioConsulta, fimConsulta).stream()
+                .map(linha -> new ResumoPainelCategoria(linha.getCategoriaId(), linha.getMinutosSemana(), linha.getMinutosMes()))
+                .toList();
+    }
 
     // Rota: http://localhost:8080/api/registros (Listar histórico completo ordenado por data)
     @GetMapping
