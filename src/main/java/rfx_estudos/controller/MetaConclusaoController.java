@@ -1,0 +1,61 @@
+package rfx_estudos.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import rfx_estudos.domain.MetaConclusaoVinculo;
+import rfx_estudos.dto.*;
+import rfx_estudos.service.MetaConclusaoService;
+
+@RestController
+@RequestMapping("/api/metas-conclusao")
+public class MetaConclusaoController {
+    private final MetaConclusaoService service;
+
+    public MetaConclusaoController(MetaConclusaoService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<MetaConclusaoDTO> listar(@RequestParam(required = false) Long categoriaId) {
+        return service.listar(categoriaId);
+    }
+
+    @GetMapping("/opcoes")
+    public List<MetaConclusaoOpcaoDTO> listarOpcoes(@RequestParam MetaConclusaoVinculo tipoVinculo,
+            @RequestParam Long categoriaId) {
+        return service.listarOpcoes(tipoVinculo, categoriaId);
+    }
+
+    @PostMapping
+    public ResponseEntity<MetaConclusaoDTO> criar(@RequestBody MetaConclusaoRequestDTO dados) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dados));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<MetaConclusaoDTO> atualizar(@PathVariable Long id,
+            @RequestBody MetaConclusaoRequestDTO dados) {
+        return service.atualizar(id, dados).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/conclusao")
+    public ResponseEntity<MetaConclusaoDTO> atualizarConclusao(@PathVariable Long id,
+            @RequestBody MetaConclusaoStatusDTO dados) {
+        return service.atualizarConclusao(id, dados).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        return service.excluir(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<java.util.Map<String, String>> dadosInvalidos(IllegalArgumentException erro) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", erro.getMessage()));
+    }
+}

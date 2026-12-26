@@ -1,0 +1,93 @@
+package rfx_estudos.domain;
+
+import java.time.LocalDate;
+import org.hibernate.annotations.DynamicUpdate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "metas_conclusao")
+@DynamicUpdate
+public class MetaConclusao extends EntidadeDoUsuario {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "categoria_fk", nullable = false)
+    private Categoria categoria;
+
+    @Column(nullable = false, length = 180)
+    private String nome;
+
+    @Column(columnDefinition = "TEXT")
+    private String descricao;
+
+    @Column(name = "data_inicio", nullable = false)
+    private LocalDate dataInicio;
+
+    @Column(name = "data_limite")
+    private LocalDate dataLimite;
+
+    @Column(nullable = false)
+    private boolean concluida;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_fk")
+    private Planejamento planejamento;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "materia_fk")
+    private Materia materia;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assunto_fk")
+    private Assunto assunto;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "material_fk")
+    private Material material;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "projeto_fk")
+    private Projeto projeto;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "projeto_etapa_fk")
+    private ProjetoEtapa projetoEtapa;
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
+    public String getDescricao() { return descricao; }
+    public void setDescricao(String descricao) { this.descricao = descricao; }
+    public LocalDate getDataInicio() { return dataInicio; }
+    public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
+    public LocalDate getDataLimite() { return dataLimite; }
+    public void setDataLimite(LocalDate dataLimite) { this.dataLimite = dataLimite; }
+    public boolean isConcluida() { return concluida; }
+    public void setConcluida(boolean concluida) { this.concluida = concluida; }
+    public Planejamento getPlanejamento() { return planejamento; }
+    public void setPlanejamento(Planejamento planejamento) { this.planejamento = planejamento; }
+    public Materia getMateria() { return materia; }
+    public void setMateria(Materia materia) { this.materia = materia; }
+    public Assunto getAssunto() { return assunto; }
+    public void setAssunto(Assunto assunto) { this.assunto = assunto; }
+    public Material getMaterial() { return material; }
+    public void setMaterial(Material material) { this.material = material; }
+    public Projeto getProjeto() { return projeto; }
+    public void setProjeto(Projeto projeto) { this.projeto = projeto; }
+    public ProjetoEtapa getProjetoEtapa() { return projetoEtapa; }
+    public void setProjetoEtapa(ProjetoEtapa projetoEtapa) { this.projetoEtapa = projetoEtapa; }
+}
