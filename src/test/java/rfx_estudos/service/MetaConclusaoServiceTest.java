@@ -12,8 +12,8 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -29,7 +29,13 @@ class MetaConclusaoServiceTest {
     @Mock CategoriaService categoriaService;
     @Mock UsuarioAtual usuarioAtual;
     @Mock EntityManager entityManager;
-    @InjectMocks MetaConclusaoService service;
+    MetaConclusaoService service;
+
+    @BeforeEach
+    void criarService() {
+        service = new MetaConclusaoService(repository, categoriaService, usuarioAtual,
+                new MetaConclusaoVinculosService(entityManager, usuarioAtual));
+    }
 
     @Test
     void criaMetaSemPrazoOuVinculoComUmaColunaDeConclusao() {
@@ -123,8 +129,8 @@ class MetaConclusaoServiceTest {
 
     @SuppressWarnings("unchecked")
     private void prepararConsultaVazia() {
-        TypedQuery<MetaConclusaoOpcaoDTO> query = mock(TypedQuery.class);
-        when(entityManager.createQuery(anyString(), eq(MetaConclusaoOpcaoDTO.class))).thenReturn(query);
+        TypedQuery<Projeto> query = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Projeto.class))).thenReturn(query);
         when(query.setParameter(anyString(), any())).thenReturn(query);
         when(query.getResultList()).thenReturn(List.of());
     }

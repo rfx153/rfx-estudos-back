@@ -64,6 +64,26 @@ public class MetaConclusao extends EntidadeDoUsuario {
     @JoinColumn(name = "projeto_etapa_fk")
     private ProjetoEtapa projetoEtapa;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_materia_fk")
+    private PlanejamentoMateria planejamentoMateria;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_assunto_fk")
+    private PlanejamentoGrupoAssuntoItem planejamentoAssunto;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "material_item_fk")
+    private MaterialItem materialItem;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_material_fk")
+    private PlanejamentoMaterialEstudo planejamentoMaterial;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_material_etapa_fk")
+    private PlanejamentoMaterialEtapa planejamentoMaterialEtapa;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Categoria getCategoria() { return categoria; }
@@ -90,4 +110,14 @@ public class MetaConclusao extends EntidadeDoUsuario {
     public void setProjeto(Projeto projeto) { this.projeto = projeto; }
     public ProjetoEtapa getProjetoEtapa() { return projetoEtapa; }
     public void setProjetoEtapa(ProjetoEtapa projetoEtapa) { this.projetoEtapa = projetoEtapa; }
+    public PlanejamentoMateria getPlanejamentoMateria() { return planejamentoMateria; }
+    public void setPlanejamentoMateria(PlanejamentoMateria valor) { this.planejamentoMateria = valor; }
+    public PlanejamentoGrupoAssuntoItem getPlanejamentoAssunto() { return planejamentoAssunto; }
+    public void setPlanejamentoAssunto(PlanejamentoGrupoAssuntoItem valor) { this.planejamentoAssunto = valor; }
+    public MaterialItem getMaterialItem() { return materialItem; }
+    public void setMaterialItem(MaterialItem valor) { this.materialItem = valor; }
+    public PlanejamentoMaterialEstudo getPlanejamentoMaterial() { return planejamentoMaterial; }
+    public void setPlanejamentoMaterial(PlanejamentoMaterialEstudo valor) { this.planejamentoMaterial = valor; }
+    public PlanejamentoMaterialEtapa getPlanejamentoMaterialEtapa() { return planejamentoMaterialEtapa; }
+    public void setPlanejamentoMaterialEtapa(PlanejamentoMaterialEtapa valor) { this.planejamentoMaterialEtapa = valor; }
 }

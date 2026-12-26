@@ -11,7 +11,9 @@ import rfx_estudos.domain.MetaConclusao;
 public interface MetaConclusaoRepository extends JpaRepository<MetaConclusao, Long> {
     @EntityGraph(attributePaths = {
             "categoria", "planejamento", "materia", "assunto", "assunto.materia",
-            "material", "projeto", "projetoEtapa", "projetoEtapa.projeto"})
+            "material", "projeto", "projetoEtapa", "projetoEtapa.projeto",
+            "planejamentoMateria", "planejamentoAssunto", "materialItem",
+            "planejamentoMaterial", "planejamentoMaterialEtapa"})
     @Query("""
             select m from MetaConclusao m
             where m.usuarioId = :usuarioId

@@ -35,6 +35,12 @@ public class MetaConclusaoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dados));
     }
 
+    @GetMapping("/conteudos")
+    public List<MetaConclusaoDestinoDTO> listarConteudos(@RequestParam MetaConclusaoVinculo contextoTipo,
+            @RequestParam Long contextoId, @RequestParam Long categoriaId) {
+        return service.listarConteudos(contextoTipo, contextoId, categoriaId);
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<MetaConclusaoDTO> atualizar(@PathVariable Long id,
             @RequestBody MetaConclusaoRequestDTO dados) {

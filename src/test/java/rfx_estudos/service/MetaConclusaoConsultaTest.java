@@ -23,7 +23,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.MetaConclusaoVinculo;
-import rfx_estudos.dto.MetaConclusaoOpcaoDTO;
 import rfx_estudos.repository.MetaConclusaoRepository;
 import rfx_estudos.security.UsuarioAtual;
 
@@ -68,15 +67,15 @@ class MetaConclusaoConsultaTest {
         UsuarioAtual usuario = mock(UsuarioAtual.class);
         when(usuario.id()).thenReturn(7L);
         EntityManager entityManager = mock(EntityManager.class);
-        TypedQuery<MetaConclusaoOpcaoDTO> query = mock(TypedQuery.class);
+        TypedQuery query = mock(TypedQuery.class);
         when(query.setParameter(anyString(), any())).thenReturn(query);
         when(query.getResultList()).thenReturn(List.of());
-        when(entityManager.createQuery(anyString(), eq(MetaConclusaoOpcaoDTO.class))).thenAnswer(invocacao -> {
-            factory.getQueryEngine().getHqlTranslator().translate(invocacao.getArgument(0), MetaConclusaoOpcaoDTO.class);
+        when(entityManager.createQuery(anyString(), any(Class.class))).thenAnswer(invocacao -> {
+            factory.getQueryEngine().getHqlTranslator().translate(invocacao.getArgument(0), invocacao.getArgument(1));
             return query;
         });
         MetaConclusaoService service = new MetaConclusaoService(
-                mock(MetaConclusaoRepository.class), categorias, usuario, entityManager);
+                mock(MetaConclusaoRepository.class), categorias, usuario, new MetaConclusaoVinculosService(entityManager, usuario));
 
         service.listarOpcoes(tipo, 3L);
         categoria.setNome("SEM CATEGORIA");
@@ -84,5 +83,12 @@ class MetaConclusaoConsultaTest {
 
         verify(query, times(2)).setParameter("usuarioId", 7L);
         verify(query, times(2)).setParameter("categoriaId", 3L);
+
+        if (List.of(MetaConclusaoVinculo.MATERIA_PLANEJAMENTO, MetaConclusaoVinculo.ASSUNTO_PLANEJAMENTO,
+                MetaConclusaoVinculo.MATERIAL_PLANEJAMENTO, MetaConclusaoVinculo.ETAPA_MATERIAL_PLANEJAMENTO,
+                MetaConclusaoVinculo.ITEM_MATERIAL, MetaConclusaoVinculo.ETAPA_PROJETO).contains(tipo)) {
+            new MetaConclusaoVinculosService(entityManager, usuario).consultar(tipo, categoria, false, null, 42L);
+            verify(query).setParameter("contextoId", 42L);
+        }
     }
 }
