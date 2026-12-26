@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "materias")
-public class Materia extends EntidadeDoUsuario {
+public class Materia extends EntidadeDoUsuario implements ComPrazo {
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,4 +42,7 @@ public class Materia extends EntidadeDoUsuario {
 
     public java.util.Set<Categoria> getCategorias() { return categorias; }
     public void setCategorias(java.util.Set<Categoria> categorias) { this.categorias = categorias; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

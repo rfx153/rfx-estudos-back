@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "planejamentos")
-public class Planejamento extends EntidadeDoUsuario {
+public class Planejamento extends EntidadeDoUsuario implements ComPrazo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,8 +28,9 @@ public class Planejamento extends EntidadeDoUsuario {
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
-    @Column(name = "data_fim_prevista")
-    private LocalDate dataFimPrevista;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Column(nullable = false)
     private Boolean ativo = true;
@@ -55,8 +56,8 @@ public class Planejamento extends EntidadeDoUsuario {
     public String getDescricao() { return descricao; }
     public void setDescricao(String descricao) { this.descricao = descricao; }
 
-    public LocalDate getDataFimPrevista() { return dataFimPrevista; }
-    public void setDataFimPrevista(LocalDate dataFimPrevista) { this.dataFimPrevista = dataFimPrevista; }
+    public LocalDate getDataFimPrevista() { return dataDoPrazo(); }
+    public void setDataFimPrevista(LocalDate dataFimPrevista) { atualizarDataDoPrazo(dataFimPrevista); }
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
@@ -68,4 +69,7 @@ public class Planejamento extends EntidadeDoUsuario {
             PlanejamentoModoAcompanhamento modoAcompanhamento) {
         this.modoAcompanhamento = modoAcompanhamento;
     }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

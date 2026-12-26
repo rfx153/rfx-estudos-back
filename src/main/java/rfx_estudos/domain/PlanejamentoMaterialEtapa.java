@@ -15,7 +15,10 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "planejamento_material_etapas")
-public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario {
+public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario implements ComPrazo {
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,4 +70,7 @@ public class PlanejamentoMaterialEtapa extends EntidadeDoUsuario {
 
     public LocalDate getDataConclusao() { return dataConclusao; }
     public void setDataConclusao(LocalDate dataConclusao) { this.dataConclusao = dataConclusao; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

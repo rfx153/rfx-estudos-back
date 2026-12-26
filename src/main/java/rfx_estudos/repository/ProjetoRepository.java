@@ -14,10 +14,12 @@ public interface ProjetoRepository extends JpaRepository<Projeto, Long> {
     // três coleções no mesmo EntityGraph cria um produto cartesiano grande e pode
     // derrubar a consulta antes mesmo de o serviço montar o DTO.
     @EntityGraph(attributePaths = "categoria")
+    @Query("select p from Projeto p left join p.prazo prazo order by prazo.dataPrevista asc nulls last, p.nome")
     List<Projeto> findAllByOrderByDataFimAscNomeAsc();
 
     @EntityGraph(attributePaths = "categoria")
-    List<Projeto> findByCategoriaIdOrderByDataFimAscNomeAsc(Long categoriaId);
+    @Query("select p from Projeto p left join p.prazo prazo where p.categoria.id = :categoriaId order by prazo.dataPrevista asc nulls last, p.nome")
+    List<Projeto> findByCategoriaIdOrderByDataFimAscNomeAsc(@Param("categoriaId") Long categoriaId);
 
     @Override
     @EntityGraph(attributePaths = "categoria")

@@ -28,7 +28,7 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
                    grupo.peso AS "grupoPeso",
                    grupo.dificuldade AS "grupoDificuldade",
                    grupo.ordem AS "grupoOrdem",
-                   grupo.data_prevista AS "grupoDataPrevista",
+                   grupo_prazo.data_prevista AS "grupoDataPrevista",
                    grupo.data_finalizada AS "grupoDataFinalizada",
                    grupo.observacoes AS "grupoObservacoes",
                    registro.id AS "registroId",
@@ -49,7 +49,7 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
                    registro_grupo.peso AS "registroGrupoPeso",
                    registro_grupo.dificuldade AS "registroGrupoDificuldade",
                    registro_grupo.ordem AS "registroGrupoOrdem",
-                   registro_grupo.data_prevista AS "registroGrupoDataPrevista",
+                   registro_grupo_prazo.data_prevista AS "registroGrupoDataPrevista",
                    registro_grupo.data_finalizada AS "registroGrupoDataFinalizada",
                    registro_grupo.observacoes AS "registroGrupoObservacoes"
               FROM ciclo_itens item
@@ -59,6 +59,8 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
               LEFT JOIN planejamento_grupos_materias grupo
                 ON grupo.id = item.planejamento_grupo_materia_fk
                AND grupo.usuario_fk = item.usuario_fk
+              LEFT JOIN prazos grupo_prazo
+                ON grupo_prazo.id = grupo.prazo_fk AND grupo_prazo.usuario_fk = item.usuario_fk
               LEFT JOIN registros registro
                 ON registro.id = item.registro_conclusao_fk
                AND registro.usuario_fk = item.usuario_fk
@@ -71,6 +73,8 @@ public interface CicloItemRepository extends JpaRepository<CicloItem, Long> {
               LEFT JOIN planejamento_grupos_materias registro_grupo
                 ON registro_grupo.id = registro_planejamento_materia.planejamento_grupo_materia_fk
                AND registro_grupo.usuario_fk = item.usuario_fk
+              LEFT JOIN prazos registro_grupo_prazo
+                ON registro_grupo_prazo.id = registro_grupo.prazo_fk AND registro_grupo_prazo.usuario_fk = item.usuario_fk
              WHERE item.ciclo_fk = :cicloId
                AND item.usuario_fk = :usuarioId
              ORDER BY item.ordem

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import jakarta.persistence.EntityManager;
@@ -68,13 +69,17 @@ public class MetaConclusaoPrazosService {
                         data, concluido(fonte.tipo(), entidade), item, List.copyOf(relacionadas)));
             }
         }
+        var itensSemOrigem = new HashSet<String>();
         for (var meta : metas) {
             if (meta.dataLimite() == null || meta.dataLimite().equals(prazosOrigemPorMeta.get(meta.id()))) continue;
+            String chaveItem = meta.vinculoId() == null ? "META:" + meta.id() : chave(meta.tipoVinculo(), meta.vinculoId());
+            if (!itensSemOrigem.add(chaveItem)) continue;
+            var relacionadas = meta.vinculoId() == null ? List.of(meta) : metasPorItem.get(chaveItem);
             var item = new MetaConclusaoDestinoDTO(meta.tipoVinculo(), meta.vinculoId(),
                     meta.vinculoNome() == null ? meta.nome() : meta.vinculoNome(), meta.vinculoRotulo(),
                     meta.contextoTipo(), meta.contextoId(), meta.contextoNome(), List.of());
-            prazos.add(new MetaConclusaoPrazoDTO("META:" + meta.id(), "Meta", meta.categoriaId(),
-                    meta.categoriaNome(), meta.dataLimite(), meta.concluida(), item, List.of(meta)));
+            prazos.add(new MetaConclusaoPrazoDTO(chaveItem, "Meta", meta.categoriaId(),
+                    meta.categoriaNome(), meta.dataLimite(), meta.concluida(), item, List.copyOf(relacionadas)));
         }
         return prazos.stream().sorted(Comparator.comparing(MetaConclusaoPrazoDTO::dataPrevista)
                 .thenComparing(prazo -> prazo.item().nome()).thenComparing(MetaConclusaoPrazoDTO::chave)).toList();
@@ -82,11 +87,11 @@ public class MetaConclusaoPrazosService {
 
     private List<Object[]> consultar(Fonte fonte, Long categoriaId) {
         String categoria = "e." + fonte.categoria();
-        String jpql = "select e, " + categoria + ", e." + fonte.data() + " from "
+        String jpql = "select e, " + categoria + ", e.prazo.dataPrevista from "
                 + fonte.tipo().getEntidade().getSimpleName() + " e"
                 + " where e.usuarioId = :usuarioId and " + categoria + ".usuarioId = :usuarioId"
                 + " and (:categoriaId is null or " + categoria + ".id = :categoriaId)"
-                + " and e." + fonte.data() + " is not null";
+                + " and e.prazo.dataPrevista is not null";
         if (fonte.ativo() != null) jpql += " and e." + fonte.ativo() + " = true";
         if (fonte.tipo() == MetaConclusaoVinculo.BLOCO_ASSUNTOS_PLANEJAMENTO) {
             jpql += " and e.tipo = rfx_estudos.domain.PlanejamentoGrupoAssuntoTipo.BLOCO";

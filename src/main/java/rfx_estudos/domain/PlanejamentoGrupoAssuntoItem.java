@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "planejamento_grupo_assunto_itens")
-public class PlanejamentoGrupoAssuntoItem extends EntidadeDoUsuario {
+public class PlanejamentoGrupoAssuntoItem extends EntidadeDoUsuario implements ComPrazo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,8 +34,9 @@ public class PlanejamentoGrupoAssuntoItem extends EntidadeDoUsuario {
 
     private Integer ordem;
 
-    @Column(name = "data_prevista")
-    private LocalDate dataPrevista;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Column(columnDefinition = "TEXT")
     private String observacoes;
@@ -66,9 +67,12 @@ public class PlanejamentoGrupoAssuntoItem extends EntidadeDoUsuario {
     public Integer getOrdem() { return ordem; }
     public void setOrdem(Integer ordem) { this.ordem = ordem; }
 
-    public LocalDate getDataPrevista() { return dataPrevista; }
-    public void setDataPrevista(LocalDate dataPrevista) { this.dataPrevista = dataPrevista; }
+    public LocalDate getDataPrevista() { return dataDoPrazo(); }
+    public void setDataPrevista(LocalDate dataPrevista) { atualizarDataDoPrazo(dataPrevista); }
 
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "projeto_etapas")
-public class ProjetoEtapa extends EntidadeDoUsuario {
+public class ProjetoEtapa extends EntidadeDoUsuario implements ComPrazo {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @JsonIgnore @ManyToOne(optional = false) @JoinColumn(name = "projeto_fk", nullable = false)
@@ -16,7 +16,9 @@ public class ProjetoEtapa extends EntidadeDoUsuario {
     @Column(nullable = false, length = 180) private String nome;
     @Column(columnDefinition = "TEXT") private String descricao;
     @Column(nullable = false) private Integer ordem;
-    @Column(name = "data_fim") private LocalDate dataFim;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
     @Column(nullable = false, length = 30) private String status = "NAO_INICIADA";
     @Column(name = "estimativa_minutos") private Integer estimativaMinutos;
     @Column(name = "concluida_em") private LocalDateTime concluidaEm;
@@ -33,8 +35,8 @@ public class ProjetoEtapa extends EntidadeDoUsuario {
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public Integer getOrdem() { return ordem; }
     public void setOrdem(Integer ordem) { this.ordem = ordem; }
-    public LocalDate getDataFim() { return dataFim; }
-    public void setDataFim(LocalDate dataFim) { this.dataFim = dataFim; }
+    public LocalDate getDataFim() { return dataDoPrazo(); }
+    public void setDataFim(LocalDate dataFim) { atualizarDataDoPrazo(dataFim); }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public Integer getEstimativaMinutos() { return estimativaMinutos; }
@@ -42,4 +44,7 @@ public class ProjetoEtapa extends EntidadeDoUsuario {
     public LocalDateTime getConcluidaEm() { return concluidaEm; }
     public void setConcluidaEm(LocalDateTime concluidaEm) { this.concluidaEm = concluidaEm; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

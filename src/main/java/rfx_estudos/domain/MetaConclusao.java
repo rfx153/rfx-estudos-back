@@ -16,7 +16,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "metas_conclusao")
 @DynamicUpdate
-public class MetaConclusao extends EntidadeDoUsuario {
+public class MetaConclusao extends EntidadeDoUsuario implements ComPrazo {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,8 +34,9 @@ public class MetaConclusao extends EntidadeDoUsuario {
     @Column(name = "data_inicio", nullable = false)
     private LocalDate dataInicio;
 
-    @Column(name = "data_limite")
-    private LocalDate dataLimite;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Column(nullable = false)
     private boolean concluida;
@@ -114,8 +115,8 @@ public class MetaConclusao extends EntidadeDoUsuario {
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public LocalDate getDataInicio() { return dataInicio; }
     public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
-    public LocalDate getDataLimite() { return dataLimite; }
-    public void setDataLimite(LocalDate dataLimite) { this.dataLimite = dataLimite; }
+    public LocalDate getDataLimite() { return dataDoPrazo(); }
+    public void setDataLimite(LocalDate dataLimite) { atualizarDataDoPrazo(dataLimite); }
     public boolean isConcluida() { return concluida; }
     public void setConcluida(boolean concluida) { this.concluida = concluida; }
     public Planejamento getPlanejamento() { return planejamento; }
@@ -150,4 +151,7 @@ public class MetaConclusao extends EntidadeDoUsuario {
     public void setPlanejamentoTarefa(PlanejamentoTarefa valor) { this.planejamentoTarefa = valor; }
     public ProjetoTarefa getProjetoTarefa() { return projetoTarefa; }
     public void setProjetoTarefa(ProjetoTarefa valor) { this.projetoTarefa = valor; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

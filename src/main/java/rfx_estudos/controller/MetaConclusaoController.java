@@ -32,6 +32,14 @@ public class MetaConclusaoController {
         return prazosService.listar(categoriaId);
     }
 
+    @GetMapping("/prazo-item")
+    public java.util.Map<String, java.time.LocalDate> prazoDoItem(@RequestParam MetaConclusaoVinculo tipoVinculo,
+            @RequestParam Long vinculoId, @RequestParam Long categoriaId) {
+        var resultado = new java.util.HashMap<String, java.time.LocalDate>();
+        resultado.put("dataPrevista", service.prazoDoItem(tipoVinculo, vinculoId, categoriaId));
+        return resultado;
+    }
+
     @GetMapping("/opcoes")
     public List<MetaConclusaoOpcaoDTO> listarOpcoes(@RequestParam MetaConclusaoVinculo tipoVinculo,
             @RequestParam Long categoriaId) {

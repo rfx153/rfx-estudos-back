@@ -20,7 +20,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "projetos")
-public class Projeto extends EntidadeDoUsuario {
+public class Projeto extends EntidadeDoUsuario implements ComPrazo {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -37,8 +37,9 @@ public class Projeto extends EntidadeDoUsuario {
     @Column(name = "data_inicio")
     private LocalDate dataInicio;
 
-    @Column(name = "data_fim")
-    private LocalDate dataFim;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Column(nullable = false, length = 30)
     private String status = "NAO_INICIADO";
@@ -81,8 +82,8 @@ public class Projeto extends EntidadeDoUsuario {
     public void setObjetivo(String objetivo) { this.objetivo = objetivo; }
     public LocalDate getDataInicio() { return dataInicio; }
     public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
-    public LocalDate getDataFim() { return dataFim; }
-    public void setDataFim(LocalDate dataFim) { this.dataFim = dataFim; }
+    public LocalDate getDataFim() { return dataDoPrazo(); }
+    public void setDataFim(LocalDate dataFim) { atualizarDataDoPrazo(dataFim); }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getPrioridade() { return prioridade; }
@@ -95,4 +96,7 @@ public class Projeto extends EntidadeDoUsuario {
     public void setPlanejamentos(Set<Planejamento> planejamentos) { this.planejamentos = planejamentos; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
     public LocalDateTime getAtualizadoEm() { return atualizadoEm; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

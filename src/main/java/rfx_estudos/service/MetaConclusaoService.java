@@ -42,6 +42,16 @@ public class MetaConclusaoService {
     }
 
     @Transactional(readOnly = true)
+    public java.time.LocalDate prazoDoItem(MetaConclusaoVinculo tipo, Long id, Long categoriaId) {
+        Categoria categoria = categoriaValida(categoriaId);
+        if (tipo == null || tipo == MetaConclusaoVinculo.SEM_VINCULO || id == null
+                || vinculos.consultar(tipo, categoria, true, id, null).isEmpty()) {
+            throw new IllegalArgumentException("O vínculo não está disponível nesta categoria.");
+        }
+        return vinculos.alvoComPrazo(tipo, id).dataDoPrazo();
+    }
+
+    @Transactional(readOnly = true)
     public List<MetaConclusaoDestinoDTO> listarConteudos(MetaConclusaoVinculo contextoTipo,
             Long contextoId, Long categoriaId) {
         List<MetaConclusaoVinculo> tipos = switch (contextoTipo) {
@@ -112,18 +122,15 @@ public class MetaConclusaoService {
                 || dados.nome().trim().length() > 180 || dados.dataInicio() == null) {
             throw new IllegalArgumentException("Informe o nome e a data de início da meta.");
         }
-        if (dados.dataLimite() != null && dados.dataLimite().isBefore(dados.dataInicio())) {
-            throw new IllegalArgumentException("A data limite deve ser igual ou posterior ao início.");
-        }
         Categoria categoria = categoriaValida(dados.categoriaId());
         MetaConclusaoVinculo tipo = dados.tipoVinculo() == null
                 ? MetaConclusaoVinculo.SEM_VINCULO : dados.tipoVinculo();
+        var anterior = vinculos.daMeta(meta);
+        boolean mesmoVinculo = tipo == anterior.tipoVinculo() && Objects.equals(dados.vinculoId(), anterior.id());
         if (tipo == MetaConclusaoVinculo.SEM_VINCULO && dados.vinculoId() != null) {
             throw new IllegalArgumentException("Escolha o tipo do vínculo.");
         }
         if (tipo != MetaConclusaoVinculo.SEM_VINCULO) {
-            var anterior = vinculos.daMeta(meta);
-            boolean mesmoVinculo = tipo == anterior.tipoVinculo() && Objects.equals(dados.vinculoId(), anterior.id());
             if (dados.vinculoId() == null
                     || vinculos.consultar(tipo, categoria, mesmoVinculo, dados.vinculoId(), null).isEmpty()) {
                 throw new IllegalArgumentException("O vínculo não está disponível nesta categoria.");
@@ -134,7 +141,19 @@ public class MetaConclusaoService {
         meta.setDescricao(dados.descricao() == null || dados.descricao().isBlank()
                 ? null : dados.descricao().trim());
         meta.setDataInicio(dados.dataInicio());
-        meta.setDataLimite(dados.dataLimite());
+        if (tipo == MetaConclusaoVinculo.SEM_VINCULO) {
+            if (!mesmoVinculo) meta.setPrazo(null);
+            meta.setDataLimite(dados.dataLimite());
+        } else {
+            ComPrazo alvo = vinculos.alvoComPrazo(tipo, dados.vinculoId());
+            var data = !mesmoVinculo && alvo.dataDoPrazo() != null ? alvo.dataDoPrazo() : dados.dataLimite();
+            if (alvo instanceof Projeto projeto && data != null && projeto.getDataInicio() != null
+                    && data.isBefore(projeto.getDataInicio())) {
+                throw new IllegalArgumentException("A data limite deve ser igual ou posterior ao início do projeto.");
+            }
+            alvo.atualizarDataDoPrazo(data);
+            meta.setPrazo(alvo.getPrazo());
+        }
         vinculos.aplicar(meta, tipo, dados.vinculoId());
     }
 

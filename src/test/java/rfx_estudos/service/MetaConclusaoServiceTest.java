@@ -51,10 +51,11 @@ class MetaConclusaoServiceTest {
     }
 
     @Test
-    void rejeitaPrazoAnteriorAoInicio() {
-        assertThatThrownBy(() -> service.criar(dados(LocalDate.of(2026, 12, 24), null, null)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("data limite");
-        verify(repository, never()).save(any());
+    void permiteCadastrarPrazoAnteriorAoInicioGeradoDaMeta() {
+        prepararCategoria();
+        when(repository.save(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        var criada = service.criar(dados(LocalDate.of(2026, 12, 24), null, null));
+        assertThat(criada.dataLimite()).isEqualTo(LocalDate.of(2026, 12, 24));
     }
 
     @Test

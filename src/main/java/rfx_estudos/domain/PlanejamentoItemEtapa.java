@@ -14,7 +14,7 @@ import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "planejamento_item_etapas")
-public class PlanejamentoItemEtapa extends EntidadeDoUsuario {
+public class PlanejamentoItemEtapa extends EntidadeDoUsuario implements ComPrazo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,8 +36,9 @@ public class PlanejamentoItemEtapa extends EntidadeDoUsuario {
 
     private Integer ordem;
 
-    @Column(name = "data_prevista")
-    private LocalDate dataPrevista;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, cascade = {jakarta.persistence.CascadeType.PERSIST, jakarta.persistence.CascadeType.MERGE})
+    @jakarta.persistence.JoinColumn(name = "prazo_fk")
+    private Prazo prazo;
 
     @Column(name = "data_concluida")
     private LocalDate dataConcluida;
@@ -76,8 +77,8 @@ public class PlanejamentoItemEtapa extends EntidadeDoUsuario {
     public Integer getOrdem() { return ordem; }
     public void setOrdem(Integer ordem) { this.ordem = ordem; }
 
-    public LocalDate getDataPrevista() { return dataPrevista; }
-    public void setDataPrevista(LocalDate dataPrevista) { this.dataPrevista = dataPrevista; }
+    public LocalDate getDataPrevista() { return dataDoPrazo(); }
+    public void setDataPrevista(LocalDate dataPrevista) { atualizarDataDoPrazo(dataPrevista); }
 
     public LocalDate getDataConcluida() { return dataConcluida; }
     public void setDataConcluida(LocalDate dataConcluida) { this.dataConcluida = dataConcluida; }
@@ -87,4 +88,7 @@ public class PlanejamentoItemEtapa extends EntidadeDoUsuario {
 
     public Boolean getIniciada() { return iniciada; }
     public void setIniciada(Boolean iniciada) { this.iniciada = iniciada; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Prazo getPrazo() { return prazo; }
+    public void setPrazo(Prazo prazo) { this.prazo = prazo; }
 }

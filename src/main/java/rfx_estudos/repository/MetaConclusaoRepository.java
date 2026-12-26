@@ -10,16 +10,16 @@ import rfx_estudos.domain.MetaConclusao;
 
 public interface MetaConclusaoRepository extends JpaRepository<MetaConclusao, Long> {
     @EntityGraph(attributePaths = {
-            "categoria", "planejamento", "materia", "assunto", "assunto.materia",
+            "prazo", "categoria", "planejamento", "materia", "assunto", "assunto.materia",
             "material", "projeto", "projetoEtapa", "projetoEtapa.projeto",
             "planejamentoMateria", "planejamentoAssunto", "materialItem",
             "planejamentoMaterial", "planejamentoMaterialEtapa", "planejamentoBlocoAssuntos",
             "planejamentoAssuntoEtapa", "planejamentoEtapa", "planejamentoTarefa", "projetoTarefa"})
     @Query("""
-            select m from MetaConclusao m
+            select m from MetaConclusao m left join m.prazo prazo
             where m.usuarioId = :usuarioId
               and (:categoriaId is null or m.categoria.id = :categoriaId)
-            order by m.concluida, m.dataLimite asc nulls last, m.nome, m.id
+            order by m.concluida, prazo.dataPrevista asc nulls last, m.nome, m.id
             """)
     List<MetaConclusao> listar(@Param("usuarioId") Long usuarioId,
             @Param("categoriaId") Long categoriaId);

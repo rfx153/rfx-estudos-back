@@ -169,6 +169,10 @@ public class MetaConclusaoVinculosService {
         }
     }
 
+    public ComPrazo alvoComPrazo(MetaConclusaoVinculo tipo, Long id) {
+        return (ComPrazo) entityManager.getReference(tipo.getEntidade(), id);
+    }
+
     public MetaConclusaoDestinoDTO descrever(MetaConclusaoVinculo tipo, EntidadeDoUsuario entidade) {
         return switch (tipo) {
             case PLANEJAMENTO -> {
