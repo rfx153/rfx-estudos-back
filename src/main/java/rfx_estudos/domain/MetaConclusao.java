@@ -84,6 +84,26 @@ public class MetaConclusao extends EntidadeDoUsuario {
     @JoinColumn(name = "planejamento_material_etapa_fk")
     private PlanejamentoMaterialEtapa planejamentoMaterialEtapa;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_bloco_assuntos_fk")
+    private PlanejamentoGrupoAssunto planejamentoBlocoAssuntos;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_assunto_etapa_fk")
+    private PlanejamentoItemEtapa planejamentoAssuntoEtapa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_etapa_fk")
+    private PlanejamentoEtapa planejamentoEtapa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planejamento_tarefa_fk")
+    private PlanejamentoTarefa planejamentoTarefa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "projeto_tarefa_fk")
+    private ProjetoTarefa projetoTarefa;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Categoria getCategoria() { return categoria; }
@@ -120,4 +140,14 @@ public class MetaConclusao extends EntidadeDoUsuario {
     public void setPlanejamentoMaterial(PlanejamentoMaterialEstudo valor) { this.planejamentoMaterial = valor; }
     public PlanejamentoMaterialEtapa getPlanejamentoMaterialEtapa() { return planejamentoMaterialEtapa; }
     public void setPlanejamentoMaterialEtapa(PlanejamentoMaterialEtapa valor) { this.planejamentoMaterialEtapa = valor; }
+    public PlanejamentoGrupoAssunto getPlanejamentoBlocoAssuntos() { return planejamentoBlocoAssuntos; }
+    public void setPlanejamentoBlocoAssuntos(PlanejamentoGrupoAssunto valor) { this.planejamentoBlocoAssuntos = valor; }
+    public PlanejamentoItemEtapa getPlanejamentoAssuntoEtapa() { return planejamentoAssuntoEtapa; }
+    public void setPlanejamentoAssuntoEtapa(PlanejamentoItemEtapa valor) { this.planejamentoAssuntoEtapa = valor; }
+    public PlanejamentoEtapa getPlanejamentoEtapa() { return planejamentoEtapa; }
+    public void setPlanejamentoEtapa(PlanejamentoEtapa valor) { this.planejamentoEtapa = valor; }
+    public PlanejamentoTarefa getPlanejamentoTarefa() { return planejamentoTarefa; }
+    public void setPlanejamentoTarefa(PlanejamentoTarefa valor) { this.planejamentoTarefa = valor; }
+    public ProjetoTarefa getProjetoTarefa() { return projetoTarefa; }
+    public void setProjetoTarefa(ProjetoTarefa valor) { this.projetoTarefa = valor; }
 }

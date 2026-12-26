@@ -12,7 +12,12 @@ public enum MetaConclusaoVinculo {
     ASSUNTO_PLANEJAMENTO(PlanejamentoGrupoAssuntoItem.class),
     ITEM_MATERIAL(MaterialItem.class),
     MATERIAL_PLANEJAMENTO(PlanejamentoMaterialEstudo.class),
-    ETAPA_MATERIAL_PLANEJAMENTO(PlanejamentoMaterialEtapa.class);
+    ETAPA_MATERIAL_PLANEJAMENTO(PlanejamentoMaterialEtapa.class),
+    BLOCO_ASSUNTOS_PLANEJAMENTO(PlanejamentoGrupoAssunto.class),
+    ETAPA_ASSUNTO_PLANEJAMENTO(PlanejamentoItemEtapa.class),
+    ETAPA_PLANEJAMENTO(PlanejamentoEtapa.class),
+    TAREFA_PLANEJAMENTO(PlanejamentoTarefa.class),
+    TAREFA_PROJETO(ProjetoTarefa.class);
 
     private final Class<? extends EntidadeDoUsuario> entidade;
 

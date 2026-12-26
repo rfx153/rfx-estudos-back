@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -33,16 +35,22 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import rfx_estudos.config.SecurityConfig;
 import rfx_estudos.controller.AuthController;
+import rfx_estudos.controller.AssuntoController;
 import rfx_estudos.controller.PingController;
 import rfx_estudos.controller.UsuarioAdminController;
 import rfx_estudos.domain.Usuario;
 import rfx_estudos.domain.UsuarioRole;
+import rfx_estudos.domain.Assunto;
+import rfx_estudos.domain.Materia;
+import rfx_estudos.repository.AssuntoRepository;
+import rfx_estudos.repository.MateriaRepository;
+import rfx_estudos.service.AssuntoService;
 import rfx_estudos.security.UsuarioPrincipal;
 import rfx_estudos.service.UsuarioAdminService;
 
-@WebMvcTest(controllers = {AuthController.class, PingController.class, UsuarioAdminController.class})
+@WebMvcTest(controllers = {AuthController.class, PingController.class, UsuarioAdminController.class, AssuntoController.class})
 @ContextConfiguration(classes = SecurityConfigTest.TestApplication.class)
-@Import({SecurityConfig.class, AuthController.class, PingController.class, UsuarioAdminController.class})
+@Import({SecurityConfig.class, AuthController.class, PingController.class, UsuarioAdminController.class, AssuntoController.class})
 @TestPropertySource(properties = {
         "app.auth.enabled=true",
         "app.frontend.url=https://rfx-estudos-front.vercel.app",
@@ -78,10 +86,48 @@ class SecurityConfigTest {
         UsuarioAdminService usuarioAdminService() {
             return mock(UsuarioAdminService.class);
         }
+
+        @Bean
+        AssuntoRepository assuntoRepository() { return mock(AssuntoRepository.class); }
+
+        @Bean
+        AssuntoService assuntoService() { return mock(AssuntoService.class); }
+
+        @Bean
+        MateriaRepository materiaRepository() { return mock(MateriaRepository.class); }
     }
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired private AssuntoService assuntoService;
+
+    @Test
+    void permiteUsuarioComumCriarAssuntoComSessaoECsrfValidos() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .header("Authorization", basic("maria", "senha-maria")))
+                .andExpect(status().isOk()).andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+        String token = com.jayway.jsonpath.JsonPath.read(login.getResponse().getContentAsString(), "$.csrfToken");
+        Materia materia = new Materia(); materia.setId(1L); materia.setNome("Português");
+        Assunto assunto = new Assunto(); assunto.setId(2L); assunto.setNome("Interpretação"); assunto.setMateria(materia);
+        when(assuntoService.salvarComMateria(any())).thenReturn(assunto);
+
+        mockMvc.perform(post("/api/assuntos").session(session)
+                        .header("X-CSRF-TOKEN", token)
+                        .contentType("application/json")
+                        .content("{\"nome\":\"Interpretação\",\"materiaId\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(2));
+    }
+
+    @Test
+    void cadastroSemSessaoRetornaNaoAutorizadoParaSolicitarNovoLogin() throws Exception {
+        mockMvc.perform(post("/api/assuntos")
+                        .header("X-CSRF-TOKEN", "token-de-sessao-anterior")
+                        .contentType("application/json")
+                        .content("{\"nome\":\"Interpretação\",\"materiaId\":1}"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void deveManterPingPublico() throws Exception {
@@ -123,7 +169,8 @@ class SecurityConfigTest {
                 .andExpect(jsonPath("$.username").value("rafael"));
 
         mockMvc.perform(post("/api/auth/logout").session(session))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
 
         mockMvc.perform(post("/api/auth/logout")
                         .session(session)

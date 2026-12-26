@@ -13,7 +13,8 @@ public interface MetaConclusaoRepository extends JpaRepository<MetaConclusao, Lo
             "categoria", "planejamento", "materia", "assunto", "assunto.materia",
             "material", "projeto", "projetoEtapa", "projetoEtapa.projeto",
             "planejamentoMateria", "planejamentoAssunto", "materialItem",
-            "planejamentoMaterial", "planejamentoMaterialEtapa"})
+            "planejamentoMaterial", "planejamentoMaterialEtapa", "planejamentoBlocoAssuntos",
+            "planejamentoAssuntoEtapa", "planejamentoEtapa", "planejamentoTarefa", "projetoTarefa"})
     @Query("""
             select m from MetaConclusao m
             where m.usuarioId = :usuarioId

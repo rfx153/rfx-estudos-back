@@ -9,19 +9,27 @@ import org.springframework.web.bind.annotation.*;
 import rfx_estudos.domain.MetaConclusaoVinculo;
 import rfx_estudos.dto.*;
 import rfx_estudos.service.MetaConclusaoService;
+import rfx_estudos.service.MetaConclusaoPrazosService;
 
 @RestController
 @RequestMapping("/api/metas-conclusao")
 public class MetaConclusaoController {
     private final MetaConclusaoService service;
+    private final MetaConclusaoPrazosService prazosService;
 
-    public MetaConclusaoController(MetaConclusaoService service) {
+    public MetaConclusaoController(MetaConclusaoService service, MetaConclusaoPrazosService prazosService) {
         this.service = service;
+        this.prazosService = prazosService;
     }
 
     @GetMapping
     public List<MetaConclusaoDTO> listar(@RequestParam(required = false) Long categoriaId) {
         return service.listar(categoriaId);
+    }
+
+    @GetMapping("/prazos")
+    public List<MetaConclusaoPrazoDTO> listarPrazos(@RequestParam(required = false) Long categoriaId) {
+        return prazosService.listar(categoriaId);
     }
 
     @GetMapping("/opcoes")

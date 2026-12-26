@@ -24,6 +24,8 @@ class MetaConclusaoVinculosTest {
         assertThat(destino.contextoTipo()).isEqualTo(MetaConclusaoVinculo.PLANEJAMENTO);
         assertThat(destino.contextoId()).isEqualTo(1L);
         assertThat(destino.tipoVinculo()).isEqualTo(MetaConclusaoVinculo.ASSUNTO_PLANEJAMENTO);
+        assertThat(destino.caminho()).extracting(itemCaminho -> itemCaminho.chave())
+                .containsExactly("PLANEJAMENTO:1", "MATERIA_PLANEJAMENTO:10", "BLOCO_ASSUNTOS_PLANEJAMENTO:20", "ASSUNTO_PLANEJAMENTO:30");
     }
 
     @Test
@@ -120,6 +122,7 @@ class MetaConclusaoVinculosTest {
         var grupo = new PlanejamentoGrupoAssunto();
         grupo.setId(20L);
         grupo.setNome("Teoria");
+        grupo.setTipo(PlanejamentoGrupoAssuntoTipo.BLOCO);
         grupo.setPlanejamentoMateria(pm);
         var assunto = new Assunto();
         assunto.setId(25L);

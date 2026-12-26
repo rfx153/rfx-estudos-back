@@ -27,6 +27,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
 import rfx_estudos.security.CachedBasicAuthenticationProvider;
+import rfx_estudos.security.CsrfAccessDeniedHandler;
 
 @Configuration
 public class SecurityConfig {
@@ -66,6 +67,7 @@ public class SecurityConfig {
         http
                 .authenticationProvider(authenticationProvider)
                 .cors(Customizer.withDefaults())
+                .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(new CsrfAccessDeniedHandler()))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
                         .requireCsrfProtectionMatcher(request ->

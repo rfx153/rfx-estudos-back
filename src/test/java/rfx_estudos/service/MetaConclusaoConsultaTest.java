@@ -23,6 +23,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import rfx_estudos.domain.Categoria;
 import rfx_estudos.domain.MetaConclusaoVinculo;
+import rfx_estudos.dto.MetaConclusaoDTO;
+import org.junit.jupiter.api.Test;
 import rfx_estudos.repository.MetaConclusaoRepository;
 import rfx_estudos.security.UsuarioAtual;
 
@@ -90,5 +92,26 @@ class MetaConclusaoConsultaTest {
             new MetaConclusaoVinculosService(entityManager, usuario).consultar(tipo, categoria, false, null, 42L);
             verify(query).setParameter("contextoId", 42L);
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void validaConsultasDePrazosComUsuarioECategoria() {
+        EntityManager entityManager = mock(EntityManager.class);
+        TypedQuery<Object[]> query = mock(TypedQuery.class);
+        when(query.setParameter(anyString(), any())).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of());
+        when(entityManager.createQuery(anyString(), eq(Object[].class))).thenAnswer(invocacao -> {
+            factory.getQueryEngine().getHqlTranslator().translate(invocacao.getArgument(0), Object[].class);
+            return query;
+        });
+        UsuarioAtual usuario = mock(UsuarioAtual.class);
+        when(usuario.id()).thenReturn(7L);
+        var metas = mock(MetaConclusaoService.class);
+        when(metas.listar(3L)).thenReturn(List.of());
+        new MetaConclusaoPrazosService(entityManager, usuario, metas,
+                new MetaConclusaoVinculosService(entityManager, usuario)).listar(3L);
+        verify(query, times(10)).setParameter("usuarioId", 7L);
+        verify(query, times(10)).setParameter("categoriaId", 3L);
     }
 }

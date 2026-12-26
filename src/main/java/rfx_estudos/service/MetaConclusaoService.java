@@ -47,9 +47,12 @@ public class MetaConclusaoService {
         List<MetaConclusaoVinculo> tipos = switch (contextoTipo) {
             case PLANEJAMENTO -> List.of(MetaConclusaoVinculo.MATERIA_PLANEJAMENTO,
                     MetaConclusaoVinculo.ASSUNTO_PLANEJAMENTO, MetaConclusaoVinculo.MATERIAL_PLANEJAMENTO,
-                    MetaConclusaoVinculo.ETAPA_MATERIAL_PLANEJAMENTO);
+                    MetaConclusaoVinculo.ETAPA_MATERIAL_PLANEJAMENTO,
+                    MetaConclusaoVinculo.BLOCO_ASSUNTOS_PLANEJAMENTO,
+                    MetaConclusaoVinculo.ETAPA_ASSUNTO_PLANEJAMENTO,
+                    MetaConclusaoVinculo.ETAPA_PLANEJAMENTO, MetaConclusaoVinculo.TAREFA_PLANEJAMENTO);
             case MATERIAL -> List.of(MetaConclusaoVinculo.ITEM_MATERIAL);
-            case PROJETO -> List.of(MetaConclusaoVinculo.ETAPA_PROJETO);
+            case PROJETO -> List.of(MetaConclusaoVinculo.ETAPA_PROJETO, MetaConclusaoVinculo.TAREFA_PROJETO);
             default -> throw new IllegalArgumentException("Escolha um planejamento, material ou projeto.");
         };
         Categoria categoria = categoriaValida(categoriaId);
